@@ -8,10 +8,18 @@ ARCH='https://www.lotobak.com.tr/sonuclar/on-numara/arsiv/'
 ALT='https://www.lotobil.com/On-Numara-Butun-Sonuc-Listesi'
 NOW=lambda: dt.datetime.now(dt.timezone.utc).isoformat()
 PRIZES=(0,6,7,8,9,10)
+from pool_research import USER_COUPON_POOL, GLOBAL_RESEARCH_POOL, VERSION, valid_batch, sample_batch, diversity, research_state, simulate_pool
 def connect(path=DB):
     c=sqlite3.connect(path); c.row_factory=sqlite3.Row
     c.executescript('''PRAGMA journal_mode=WAL; CREATE TABLE IF NOT EXISTS observations(id INTEGER PRIMARY KEY,day TEXT,number INTEGER,nums TEXT,source TEXT,origin TEXT,valid INTEGER,reason TEXT,created TEXT, UNIQUE(day,number,nums,source)); CREATE TABLE IF NOT EXISTS logs(id INTEGER PRIMARY KEY, created TEXT,event TEXT,detail TEXT); CREATE TABLE IF NOT EXISTS experiments(id TEXT PRIMARY KEY, target TEXT,created TEXT,body TEXT, digest TEXT); CREATE TRIGGER IF NOT EXISTS experiment_no_update BEFORE UPDATE ON experiments BEGIN SELECT RAISE(ABORT,'immutable'); END; CREATE TRIGGER IF NOT EXISTS experiment_no_delete BEFORE DELETE ON experiments BEGIN SELECT RAISE(ABORT,'immutable'); END;''')
+    c.create_function('valid_restricted_batch',1,lambda text: int(valid_experiment_json(text)))
+    c.executescript("CREATE TRIGGER IF NOT EXISTS restricted_experiment_insert BEFORE INSERT ON experiments WHEN valid_restricted_batch(NEW.body)!=1 BEGIN SELECT RAISE(ABORT,'invalid restricted pool batch'); END;")
     return c
+
+def valid_experiment_json(text):
+    try:
+        obj=json.loads(text);return obj.get('pool_version')==VERSION and valid_batch(obj.get('sets'))
+    except (TypeError,ValueError,AttributeError):return False
 
 def validate(nums,n=22):
     return len(nums)==n and all(type(x) is int and 1<=x<=80 for x in nums) and len(set(nums))==n
@@ -75,16 +83,12 @@ def frequencies(rows):
     return [dict(number=n,count=count[n],rate=count[n]/total if total else None,last=next((r['day'] for r in reversed(rows) if n in r['numbers']),None)) for n in range(1,81)]
 
 def sample_sets(seed_value):
-    rng=random.Random(seed_value); seen=set(); result=[]
-    while len(result)<10:
-        s=tuple(sorted(rng.sample(range(1,81),10)))
-        if s not in seen: seen.add(s); result.append(list(s))
-    return result
+    return sample_batch(seed_value)
 
 def simulate(trials=100000,seed_value=20261217):
     if not 1<=trials<=1000000: raise ValueError('1–1.000.000 deneme')
     rng=random.Random(seed_value); hist=[0]*11
-    for _ in range(trials): hist[sum(x<=10 for x in rng.sample(range(1,81),22))]+=1
+    for _ in range(trials): hist[sum(5<=x<=14 for x in rng.sample(GLOBAL_RESEARCH_POOL,22))]+=1
     return [dict(k=k,count=v,observed=v/trials,theory=probability(k)) for k,v in enumerate(hist)]
 
 def backtest(rows,min_train=20):
@@ -94,15 +98,17 @@ def backtest(rows,min_train=20):
         probs=[(counts[n]+22/80*20)/(i+20) for n in range(1,81)]
         for name,p in [('uniform',[22/80]*80),('frequency',probs)]:
             brier[name].append(sum((q-(n in target))**2 for n,q in enumerate(p,1))/80)
-            s=set(rng.sample(range(1,81),10)) if name=='uniform' else set(sorted(range(1,81),key=lambda n:(-p[n-1],n))[:10]); scores[name].append(len(s&target))
+            s=set(rng.sample(USER_COUPON_POOL,10)) if name=='uniform' else set(sorted(USER_COUPON_POOL,key=lambda n:(-p[n-1],n))[:10]); scores[name].append(len(s&target))
     return [dict(method=m,n=len(v),mean_hits=sum(v)/len(v) if v else None,brier=sum(brier[m])/len(v) if v else None) for m,v in scores.items()]
 
 def experiment(c,target,seed_value):
     day=dt.date.fromisoformat(target)
     if day<=dt.date.today(): raise ValueError('Hedef gelecek tarih olmalı')
-    old=c.execute('SELECT body FROM experiments WHERE target=?',(target,)).fetchone()
-    if old:return json.loads(old[0])
-    rows=eligible(c); body={'target':target,'seed':seed_value,'created':NOW(),'method':'uniform simulation, no predictive edge','sets':sample_sets(seed_value),'verified_input_count':len(rows)}
+    for old in c.execute('SELECT body FROM experiments WHERE target=? ORDER BY created',(target,)):
+        if valid_experiment_json(old[0]):return json.loads(old[0])
+    rows=eligible(c); body={'target':target,'seed':seed_value,'created':NOW(),'method':'uniform restricted pool reference, no predictive edge','pool_version':VERSION,'sets':sample_sets(seed_value),'verified_input_count':len(rows)}
+    if not valid_batch(body['sets']):raise ValueError('invalid restricted pool batch')
+    body['diversity']=diversity(body['sets'])
     payload=json.dumps(body,sort_keys=True); digest=hashlib.sha256(payload.encode()).hexdigest()
     c.execute('INSERT INTO experiments VALUES(?,?,?,?,?)',(digest,target,body['created'],payload,digest)); c.commit(); return body
 

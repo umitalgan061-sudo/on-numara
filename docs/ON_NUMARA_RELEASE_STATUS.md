@@ -1,2 +1,2 @@
-# v0.1.0 — 17 Aralık 2026
-13 çekiliş, 26 gözlem; 12 kaynak eşleşmesi teyit bekliyor, 1 çelişkili. Kesin doğrulanan 0. Derin öğrenme eğitilmedi. Firebase kimlik doğrulaması ve canlı yayın bekliyor. CI sonuçları Actions üzerinden kontrol edilir.
+# v0.2.0 — restricted pool research
+5–41 experiment constraint, global 1–80 archive, database insert guard, legacy record retention, pool hypergeometric and descriptive analysis, 44 alternative windows, 36 Excel sheets, browser rendering. Archive: initial 13 draws, 0 verified. Historical coverage incomplete; no predictive advantage demonstrated. Firebase deploy requires authorization. Tests and release evidence in Actions.

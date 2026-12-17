@@ -1,4 +1,4 @@
-# On Numara — Araştırma Laboratuvarı v0.1.0
+# On Numara — Araştırma Laboratuvarı v0.2.0
 
 Yerel Python uygulaması. Bahis işlemi yok, kazanma avantajı iddiası yok. 13 çekiliş, 26 gözlem, 12 teyit bekleyen, 1 çelişkili; kesin doğrulanan 0. Veri arşivi eksik. Derin öğrenme, kaynak keşfi, sürekli otomasyon henüz yok.
 
@@ -20,3 +20,6 @@ firebase deploy --only hosting:on-numara --project projelerim-8fecd
 Hosting, salt okunur arşiv ve Excel sunar; Python motoru veya otomasyon çalıştırmaz. Ücretli servis gerekmez.
 
 GitHub Actions otomatik yayın için, mevcut projeye ait yetkili Firebase servis hesabı JSON'unu yalnızca GitHub repository secret olarak `FIREBASE_SERVICE_ACCOUNT` veya `FIREBASE_SERVICE_ACCOUNT_PROJELERIM_8FECD` adıyla tanımlayın. Anahtar commit edilmez veya sohbette paylaşılmaz. Dağıtım yalnızca main dalından, sabit site hedefiyle yapılır; yetki eksikse güvenli şekilde durur. Başka siteleri hedefleyen Firebase CLI tarafından üretilen workflow'ları depoya eklemeyin. `Deploy On Numara to Firebase Hosting` iş akışı manuel de çalıştırılabilir.
+
+## 5–41 araştırma havuzu
+Araştırma ve tarihsel çekilişler 1–80 olarak korunur. Yerel deney motoru 10 farklı, sıralı, benzersiz 10 sayı içeren kümeyi yalnızca 5–41 aralığında üretir. Önceki sürümün deneyleri silinmez; yeni çıktılardan ayrılır. Havuz olasılığı ve sabit kolon olasılığı farklıdır. 44 ardışık alternatif havuz sadece betimleyici karşılaştırmadır. 10 milyon denemelik havuz marjinal dağılım simülasyonu Python fonksiyonu olarak mevcut; canlı Hosting yalnızca salt okunur araştırma görüntüsü sunar. 36 Excel sayfası. Model eğitiminde veri yetersiz; doğrulanmış tahmin üstünlüğü yok. Tüm tarihsel arşiv, gelişmiş ML ve otomasyonlar henüz tamamlanmadı.

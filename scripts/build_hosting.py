@@ -1,14 +1,14 @@
 """Export public seed data only; never publish private local DB or logs."""
 import sys, json, tempfile, pathlib, datetime
 sys.path.insert(0,str(pathlib.Path(__file__).resolve().parents[1]))
-from engine import ROOT, connect, seed, draws, eligible, descriptive, frequencies, probability, backtest
+from engine import ROOT, connect, seed, draws, eligible, descriptive, frequencies, probability, backtest, research_state
 from exporter import export
 out=ROOT/'public'; out.mkdir(exist_ok=True)
 with tempfile.TemporaryDirectory() as tmp:
     c=connect(pathlib.Path(tmp)/'public.sqlite3')
     seed(c)
     ds=draws(c)
-    state={'draws':ds,'verified':len(eligible(c)),'freq':frequencies(descriptive(c)),'prob':[probability(k) for k in range(11)],'backtest':backtest(eligible(c)),'logs':[], 'snapshot':max(r['day'] for r in ds)}
+    state={'draws':ds,'verified':len(eligible(c)),'freq':frequencies(descriptive(c)),'prob':[probability(k) for k in range(11)],'backtest':backtest(eligible(c)),'pool':research_state(descriptive(c)),'logs':[], 'snapshot':max(r['day'] for r in ds)}
     (out/'state.json').write_text(json.dumps(state,ensure_ascii=False),encoding='utf8')
     export(c,out/'On_Numara_Master_Database.xlsx')
     c.close()

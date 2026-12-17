@@ -13,7 +13,7 @@ jobs:
       - run: pip install -r requirements.txt
       - run: python -m unittest discover -s tests -v
       - run: python scripts/build_hosting.py
-      - run: python -c "import json, pathlib, zipfile; p=pathlib.Path('public'); s=json.loads((p/'state.json').read_text()); assert len(s['draws'])==13 and s['verified']==0; assert zipfile.is_zipfile(p/'On_Numara_Master_Database.xlsx'); assert '__TOKEN__' not in (p/'index.html').read_text()"
+      - run: python -c "import json, pathlib, zipfile; p=pathlib.Path('public'); s=json.loads((p/'state.json').read_text()); assert len(s['draws'])==13 and s['verified']==0; assert s['pool']['summary']['size']==37; assert zipfile.is_zipfile(p/'On_Numara_Master_Database.xlsx'); assert '__TOKEN__' not in (p/'index.html').read_text()"
       - uses: actions/upload-artifact@v4
         with:
           name: firebase-hosting
