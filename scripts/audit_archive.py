@@ -3,6 +3,7 @@ import sys,pathlib,tempfile,hashlib,json,urllib.request,csv,io,collections
 sys.path.insert(0,str(pathlib.Path(__file__).resolve().parents[1]))
 from engine import *
 from exporter import export
+from archive_recovery import load_historical
 OUT=ROOT/'archive-audit'; OUT.mkdir(exist_ok=True)
 def run():
     report={'source':LOT,'license':'CC BY 4.0, Lotobak (lotobak.com.tr); upstream Milli Piyango Online / Sisal Şans','status':'FAILED','checked_at':NOW()}
@@ -18,7 +19,7 @@ def run():
         if not parsed:raise ValueError('empty archive')
         with tempfile.TemporaryDirectory() as tmp:
             c=connect(pathlib.Path(tmp)/'archive.db')
-            seed(c); report['import']=import_csv(c,content)
+            seed(c); report['import']=import_csv(c,content); report['historical']=load_historical(c)
             ds=draws(c); status=collections.Counter(r['status'] for r in ds)
             report.update(status='AUDITED_NOT_OFFICIALLY_VERIFIED',draws=len(ds),verified=len(eligible(c)),statuses=dict(status),first=ds[0]['day'],last=ds[-1]['day'])
             dates=collections.defaultdict(set)
