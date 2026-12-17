@@ -23,7 +23,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
-      FIREBASE_PROJECT_ID: ${{ vars.FIREBASE_PROJECT_ID || 'on-numara' }}
+      FIREBASE_PROJECT_ID: projelerim-8fecd
       FIREBASE_SITE_ID: on-numara
     steps:
       - uses: actions/checkout@v4
@@ -35,34 +35,33 @@ jobs:
       - run: python scripts/build_hosting.py
       - name: Validate dedicated Firebase target
         env:
-          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT || secrets.FIREBASE_SERVICE_ACCOUNT_ON_NUMARA }}
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT || secrets.FIREBASE_SERVICE_ACCOUNT_PROJELERIM_8FECD }}
         run: |
           python - <<'PY'
           import json, os, pathlib, re
           project=os.environ.get('FIREBASE_PROJECT_ID','')
           site=os.environ.get('FIREBASE_SITE_ID','')
-          if not all(re.fullmatch(r'[a-z0-9][a-z0-9-]{2,62}', x) for x in (project,site)):
+          if (project, site) != ('projelerim-8fecd', 'on-numara'):
               raise SystemExit('Invalid Firebase project or site identifier.')
           raw=os.environ.get('FIREBASE_SERVICE_ACCOUNT','')
           if not raw:
-              raise SystemExit('Authorize Firebase Hosting via FIREBASE_SERVICE_ACCOUNT or FIREBASE_SERVICE_ACCOUNT_ON_NUMARA repository secret.')
+              raise SystemExit('Authorize Firebase Hosting via FIREBASE_SERVICE_ACCOUNT or FIREBASE_SERVICE_ACCOUNT_PROJELERIM_8FECD repository secret.')
           try:
               account=json.loads(raw)
           except ValueError:
               raise SystemExit('Invalid service account JSON.')
           if account.get('project_id') != project or account.get('type') != 'service_account':
               raise SystemExit('Service account must belong to the designated Firebase project.')
-          p=pathlib.Path('firebase.json')
-          cfg=json.loads(p.read_text())
-          cfg['hosting']['target']='on-numara'
-          p.write_text(json.dumps(cfg))
-          pathlib.Path('.firebaserc').write_text(json.dumps({'projects':{'default':project},'targets':{project:{'hosting':{'on-numara':[site]}}}}))
+          cfg=json.loads(pathlib.Path('firebase.json').read_text())
+          rc=json.loads(pathlib.Path('.firebaserc').read_text())
+          if cfg['hosting']['target'] != site or rc['targets'][project]['hosting'][site] != [site]:
+              raise SystemExit('Unsafe Hosting target mapping.')
           PY
       - name: Deploy only On Numara site
         uses: FirebaseExtended/action-hosting-deploy@v0
         with:
-          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT || secrets.FIREBASE_SERVICE_ACCOUNT_ON_NUMARA }}
-          projectId: ${{ vars.FIREBASE_PROJECT_ID || 'on-numara' }}
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT || secrets.FIREBASE_SERVICE_ACCOUNT_PROJELERIM_8FECD }}
+          projectId: projelerim-8fecd
           target: on-numara
           channelId: live
       - name: Verify live archive
