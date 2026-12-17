@@ -1,0 +1,14 @@
+{
+  "projects": {
+    "default": "projelerim-8fecd"
+  },
+  "targets": {
+    "projelerim-8fecd": {
+      "hosting": {
+        "on-numara": [
+          "on-numara"
+        ]
+      }
+    }
+  }
+}
