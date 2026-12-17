@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+*.sqlite3-wal
+*.sqlite3-shm
+data/*.sqlite3
+data/*.xlsx
+.firebase/
+.firebaserc
+firebase-debug.log*
+public/
