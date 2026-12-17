@@ -5,6 +5,5 @@ __pycache__/
 data/*.sqlite3
 data/*.xlsx
 .firebase/
-.firebaserc
 firebase-debug.log*
 public/

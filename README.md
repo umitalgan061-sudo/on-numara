@@ -6,7 +6,17 @@ Windows: BASLAT.bat. Alternatif: Python 3.10+, pip install -r requirements.txt; 
 
 Kaynaklar: Lotobak (CC BY 4.0) https://www.lotobak.com.tr/veri/ ; Lotobil https://www.lotobil.com/On-Numara-Butun-Sonuc-Listesi ; resmi kurallar https://www.millipiyangoonline.com/on-numara/kurallar . Kaynak eşleşmesi bağımsız doğrulama değildir. Yalnızca resmi/bağımsız doğrulanan kayıtlar eğitimde kullanılır. 
 
-Firebase Hosting: python scripts/build_hosting.py komutu salt okunur public/ klasörünü ve Excel dosyasını oluşturur. Python motoru ve otomasyonlar Hosting üzerinde çalışmaz. Yalnızca On Numara'ya ayrılmış Firebase projesi/site kullanılmalıdır; başka siteleri değiştirmeyin. Firebase CLI ile firebase login, firebase projects:list, firebase deploy --only hosting --project PROJE_KIMLIGI. Ücretli hizmet gerekmez. GitHub Actions testi ve hosting derlemesini çalıştırır; canlı dağıtım kimliği ve erişimi ayrıca yapılandırılmalıdır.
+## Firebase Hosting
+Onaylanan proje: `projelerim-8fecd`. Tek yayın hedefi: `on-numara` (https://on-numara.web.app/). Diğer Hosting sitelerine dokunulmaz. `.firebaserc` ve `firebase.json` hedef eşlemesini içerir.
 
-## GitHub Actions ile canlı yayın
-Yalnızca On Numara'ya ayrılan Firebase Spark projesi ve Hosting sitesi oluşturulup etkinleştirildikten sonra, GitHub Settings > Secrets and variables > Actions bölümünde site kimliği on-numara olarak sabittir; proje kimliği varsayılan olarak on-numara, farklıysa FIREBASE_PROJECT_ID repository variable tanımlanır; ilgili projeye ait yetkili servis hesabı JSON'u FIREBASE_SERVICE_ACCOUNT (veya Firebase CLI tarafından oluşturulan FIREBASE_SERVICE_ACCOUNT_ON_NUMARA) secret olarak kaydedilir (anahtar commit edilmez ve sohbette paylaşılmaz). Actions > Deploy On Numara to Firebase Hosting > Run workflow (main) ile test, derleme, tek hedefli yayın ve canlı URL kontrolü yapılır. Bu ayarlar yoksa yayın güvenli şekilde durur. Başka uygulamanın sitesi kullanılmamalıdır. Yayın kaynakları main dalında değişince otomatik dağıtım çalışır; manuel tetikleme de desteklenir. Hedef yalnızca https://on-numara.web.app/ sitesidir; yetkilendirme eksikse dağıtım durur.
+Windows (depo klasöründe, Firebase CLI yetkili hesabıyla):
+```powershell
+git pull --ff-only
+python -m pip install -r requirements.txt
+python -m unittest discover -s tests -v
+python scripts/build_hosting.py
+firebase deploy --only hosting:on-numara --project projelerim-8fecd
+```
+Hosting, salt okunur arşiv ve Excel sunar; Python motoru veya otomasyon çalıştırmaz. Ücretli servis gerekmez.
+
+GitHub Actions otomatik yayın için, mevcut projeye ait yetkili Firebase servis hesabı JSON'unu yalnızca GitHub repository secret olarak `FIREBASE_SERVICE_ACCOUNT` veya `FIREBASE_SERVICE_ACCOUNT_PROJELERIM_8FECD` adıyla tanımlayın. Anahtar commit edilmez veya sohbette paylaşılmaz. Dağıtım yalnızca main dalından, sabit site hedefiyle yapılır; yetki eksikse güvenli şekilde durur. Başka siteleri hedefleyen Firebase CLI tarafından üretilen workflow'ları depoya eklemeyin. `Deploy On Numara to Firebase Hosting` iş akışı manuel de çalıştırılabilir.
