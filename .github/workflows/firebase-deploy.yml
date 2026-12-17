@@ -12,6 +12,8 @@ on:
       - 'index.html'
       - 'engine.py'
       - 'research_integrity.py'
+      - 'archive_recovery.py'
+      - 'data/historical_observations.json'
       - 'scripts/guard_release.py'
       - 'scripts/verify_workbook.py'
       - 'pool_research.py'

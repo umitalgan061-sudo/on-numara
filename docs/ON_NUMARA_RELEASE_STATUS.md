@@ -7,3 +7,6 @@ First archive audit succeeded: 655 draws 2020-08-03 through 2026-12-14; 642 SING
 
 ## v0.3 integrity increment
 Coverage, normalized observation hash, SQLite descriptive research memory, model gate, workbook-to-JSON comparison, live non-regression guard, daily scheduled deployment with unchanged snapshot skip. Historical archive and independent verification still incomplete. No trained model claimed.
+
+## v0.4 incremental archive recovery
+Three real August 2002 records staged as Lotobak-derived observations, not verified; expected expanded snapshot 658 records if modern source stays at 655. Recovery job uses bounded monthly requests and review-only artifacts. Browser archive filters. Model readiness expanded. No training, PWA or complete pre-2020 archive claimed.

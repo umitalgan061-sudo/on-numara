@@ -21,7 +21,7 @@ def sheet_data(c):
         for j,s in enumerate(e['sets'],1):
             coupons.append([e['target'],j,*s,e['method'],e['created']]); results.append([e['target'],j,len(set(s)&set(target['numbers'])) if target else None,'VERIFIED' if target else 'PENDING'])
     sheets = {
-      'Ozet': [['Gösterge','Değer'],['Sürüm','0.3.0'],['Arşivlenen',len(ds)],['Resmi/bağımsız doğrulanan',len(verified)],['Kaynak eşleşmesi bekleyen',sum(r['status']=='PENDING_VERIFICATION' for r in ds)],['Çelişkili',sum(r['status']=='CONFLICTED' for r in ds)],['Analiz kapsamı','Yalnızca çelişkisiz ön kayıtlar; kesin doğrulanmış değil'],['Arşiv tamlığı','Bilinmiyor'],['Teorik sayı olasılığı',22/80]],
+      'Ozet': [['Gösterge','Değer'],['Sürüm','0.4.0'],['Arşivlenen',len(ds)],['Resmi/bağımsız doğrulanan',len(verified)],['Kaynak eşleşmesi bekleyen',sum(r['status']=='PENDING_VERIFICATION' for r in ds)],['Çelişkili',sum(r['status']=='CONFLICTED' for r in ds)],['Analiz kapsamı','Yalnızca çelişkisiz ön kayıtlar; kesin doğrulanmış değil'],['Arşiv tamlığı','Bilinmiyor'],['Teorik sayı olasılığı',22/80]],
       'Tum_Cekilisler':[header]+[row(r) for r in ds], 'Dogrulanmis_Veriler':[header]+[row(r) for r in verified], 'Eksik_Veriler':[['Tarih','Açıklama']]+missing,'Celiskili_Veriler':[header]+[row(r) for r in ds if r['status']=='CONFLICTED'],
       'Sayi_Frekanslari':[['Sayı','Adet','Ön kayıt oranı','Son tarih']]+[[r['number'],r['count'],r['rate'],r['last']] for r in freq], 'Yillik_Analiz':[['Yıl','Çelişkisiz ön kayıt']]+[[k,v] for k,v in sorted(years.items())], 'Aylik_Analiz':[['Ay','Çelişkisiz ön kayıt']]+[[k,v] for k,v in sorted(months.items())],
       'Sayi_Ciftleri':[['Sayı 1','Sayı 2','Adet']]+[[*k,v] for k,v in sorted(pair.items())], 'Sayi_Ucluleri':[['Sayı 1','Sayı 2','Sayı 3','Adet']]+[[*k,v] for k,v in sorted(triple.items())],
@@ -31,7 +31,7 @@ def sheet_data(c):
       'Backtesting':[['Yöntem','Test sayısı','Ortalama eşleşme','Brier']]+[[r['method'],r['n'],r['mean_hits'],r['brier']] for r in backtest(verified)],
       'Simulasyonlar':[['Eşleşme','Deneme sayısı','Gözlenen oran','Teorik oran']]+[[r['k'],r['count'],r['observed'],r['theory']] for r in simulate(100000)],
       'Kuponlar':[['Hedef','No']+[f'N{i:02}' for i in range(1,11)]+['Yöntem','Oluşturma']]+coupons,'Kupon_Sonuclari':[['Hedef','No','Eşleşme','Durum']]+results,
-      'Veri_Kaynaklari':[['Kaynak','URL','Durum'],['Milli Piyango',RULE,'Kurallar doğrulandı; sonuç sayfası doğrudan okunamadı'],['Lotobak',LOT,'Açık CSV; 2020 sonrası'],['Lotobil',ALT,'Bağımsızlık bilinmiyor; hata saptandı'],['Lotobak arşiv',ARCH,'2013–Temmuz 2020 aralığı eksik']],
+      'Veri_Kaynaklari':[['Kaynak','URL','Durum'],['Milli Piyango',RULE,'Kurallar doğrulandı; sonuç sayfası doğrudan okunamadı'],['Lotobak',LOT,'Açık CSV; 2020 sonrası'],['Lotobil',ALT,'Bağımsızlık bilinmiyor; hata saptandı'],['Lotobak arşiv',ARCH,'2002–2012 tarihsel türev kaynak; 2013–Temmuz 2020 aralığı eksik']],
       'Dogrulama_Loglari':[['Tarih','Çekiliş','Sayılar','Kaynak','Köken','Yapısal geçerli','Neden']]+[[r['day'],r['number'],r['nums'],r['source'],r['origin'],r['valid'],r['reason']] for r in c.execute('SELECT * FROM observations ORDER BY day,id')], 'Sistem_Loglari':[['Zaman','Olay','Ayrıntı']]+[list(r) for r in c.execute('SELECT created,event,detail FROM logs ORDER BY id')]}
 
     s=summary(clean); h=s['history']; p=profiles(clean); w=windows(clean)
@@ -61,7 +61,7 @@ def sheet_data(c):
       'Bagimsiz_Dogrulanan':[header]+[row(r) for r in ds if r['status']=='CROSS_VERIFIED'],
       'Gozlem_Hashleri':[['Tarih','No','Kaynak','Köken','İçerik özeti SHA256','Alınma zamanı']]+[[r[k] for k in ('day','number','source','origin','observation_sha256','ingested_at')] for r in ev],
       'Arastirma_Hafizasi':[['Kimlik','Veri hash','Yöntem','Durum','N','Ortalama','Sınırlama']]+[[r['id'],r['data_sha256'],r['version'],r['status'],r['n'],r['mean'],r.get('limitations',r['scope'])] for r in memory],
-      'Model_Egitim_Kapisi':[['Gösterge','Değer']]+[[k,v] for k,v in gate.items()],
+      'Model_Egitim_Kapisi':[['Gösterge','Değer']]+[[k,json.dumps(v,ensure_ascii=False) if isinstance(v,(list,dict)) else v] for k,v in gate.items()],
     })
     return sheets
 

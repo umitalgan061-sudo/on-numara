@@ -1,4 +1,4 @@
-# On Numara — Araştırma Laboratuvarı v0.3.0
+# On Numara — Araştırma Laboratuvarı v0.4.0
 
 Yerel Python uygulaması. Bahis işlemi yok, kazanma avantajı iddiası yok. 13 çekiliş, 26 gözlem, 12 teyit bekleyen, 1 çelişkili; kesin doğrulanan 0. Veri arşivi eksik. Derin öğrenme, kaynak keşfi, sürekli otomasyon henüz yok.
 
@@ -31,3 +31,5 @@ Historical archive audit iş akışı her gün 04:15 Türkiye saati için zamanl
 2020 sonrası açık veri kopyasını dahil etmek için `python scripts/audit_archive.py` ardından `python scripts/build_hosting.py --archive-csv archive-audit/source.csv` çalıştırın. Ardından hedefli Firebase deploy komutu aynıdır. Varsayılan çevrimdışı derleme yalnızca 13 başlangıç kaydını içerir; otomatik Firebase yayını geniş arşiv denetimini ve derlemeyi zorunlu tutar, kaynak alınamazsa yeni yayın yapmaz. Arşiv kaynağı ve SHA-256 state.json'da kayıtlıdır; tek kaynaklı gözlemler doğrulanmış veri sayılmaz.
 
 Research integrity: 43 Excel sheets, nominal annual coverage (historical denominator unknown), observation hashes, idempotent SQLite research memory, model training gate, descriptive bootstrap/entropy/lag correlation. Daily 04:45 Istanbul Hosting workflow compares prior live archive and skips unchanged scheduled releases. Failed or shrinking archives are blocked. Source checksums are not official verification.
+
+Historical recovery: 3 August 2002 draws from Lotobak's MPİ-derived monthly page, not independently verified. Expanded build combines modern CSV with committed historical facts; hashes remain separate. `python archive_recovery.py --year 2002` collects review-only monthly checkpoints, honors robots.txt, and does not automatically publish staged results. Supported documented years 2002–2012. Browser archive search and status filters. Model readiness exposes chronological split counts and blockers.

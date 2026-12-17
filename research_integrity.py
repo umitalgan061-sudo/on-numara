@@ -1,7 +1,7 @@
 """Archive coverage, reproducible descriptive research, evidence and release integrity."""
 import collections,datetime as dt,hashlib,json,math,statistics,random
 from pool_research import pool_probability
-VERSION='0.3.0'
+VERSION='0.4.0'
 VERIFIED={'OFFICIAL_VERIFIED','CROSS_VERIFIED'}
 def canonical_hash(obj):
     return hashlib.sha256(json.dumps(obj,sort_keys=True,ensure_ascii=False,separators=(',',':')).encode()).hexdigest()
@@ -61,5 +61,12 @@ def research_memory(c,report):
     c.commit()
     return [json.loads(r[0]) for r in c.execute('SELECT body FROM research_memory ORDER BY created,id')]
 def model_gate(rows):
-    n=sum(r['status'] in VERIFIED for r in rows)
-    return dict(verified=n,minimum=200,status='BLOCKED_INSUFFICIENT_VERIFIED_DATA' if n<200 else 'READY_FOR_REVIEW_NOT_TRAINED',trained=False)
+    rs=sorted((r for r in rows if r['status'] in VERIFIED),key=lambda r:r['day']);n=len(rs)
+    cut1=int(n*.6);cut2=int(n*.8)
+    gaps=[(dt.date.fromisoformat(b['day'])-dt.date.fromisoformat(a['day'])).days for a,b in zip(rs,rs[1:])]
+    reasons=[]
+    if n<200:reasons.append('Fewer than 200 verified draws')
+    if gaps and max(gaps)>30:reasons.append('Verified chronological gaps >30 days')
+    if len({r['day'] for r in rs})!=n:reasons.append('Repeated target dates')
+    reasons.append('Independent protocol and statistical power review required before training')
+    return dict(verified=n,minimum=200,status='BLOCKED_INSUFFICIENT_VERIFIED_DATA' if n<200 else 'REVIEW_REQUIRED_NOT_TRAINED',trained=False,train=cut1,validation=cut2-cut1,final_test=n-cut2,largest_verified_gap_days=max(gaps,default=None),reasons=reasons)
