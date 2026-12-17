@@ -32,4 +32,15 @@ class PoolTests(unittest.TestCase):
     s=sample_batch(1);d=diversity(s);self.assertEqual(sum(d['counts'].values()),100);self.assertLessEqual(d['coverage'],37)
  def test_empty(self):
     s=summary([]);self.assertIsNone(s['mean']);self.assertIsNone(s['observed_at_least_10'])
+ def test_duplicate_year_number(self):
+    with tempfile.TemporaryDirectory() as t:
+        c=connect(pathlib.Path(t)/'x.db')
+        ingest(c,'2025-12-01',102,list(range(1,23)),'a','official_direct')
+        ingest(c,'2025-12-05',102,list(range(1,23)),'b','official_direct')
+        self.assertEqual(len(eligible(c)),0);self.assertTrue(all(r['status']=='CONFLICTED' for r in draws(c)));c.close()
+ def test_walk_forward_batch_counts(self):
+    rows=[dict(day=(dt.date(2025,1,1)+dt.timedelta(days=i)).isoformat(),numbers=list(range(1,23)),status='OFFICIAL_VERIFIED') for i in range(25)]
+    a=backtest(rows);self.assertEqual(a,backtest(list(reversed(rows))))
+    for r in a:self.assertEqual(r['n'],5);self.assertEqual(r['columns'],50);self.assertEqual(sum(r['histogram']),50)
+    self.assertEqual(backtest([dict(r,status='SINGLE_SOURCE') for r in rows])[0]['n'],0)
 if __name__=='__main__':unittest.main()

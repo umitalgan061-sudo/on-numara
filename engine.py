@@ -38,11 +38,14 @@ def ingest(c,day,number,nums,source,origin):
 def draws(c):
     groups=collections.defaultdict(list)
     for r in c.execute('SELECT * FROM observations ORDER BY day,id'): groups[r['day']].append(dict(r))
+    year_ids=collections.defaultdict(set)
+    for day,rows in groups.items():
+        for r in rows:year_ids[(day[:4],r['number'])].add(day)
     out=[]
     for day,rows in sorted(groups.items()):
         good=[r for r in rows if r['valid']]; versions={r['nums'] for r in good}; ids={r['number'] for r in rows}
         chosen=good[0] if good and len(versions)==1 and len(ids)==1 else None
-        status='CONFLICTED' if len(versions)>1 or len(ids)>1 or any(not r['valid'] for r in rows) else 'OFFICIAL_VERIFIED' if any(r['origin']=='official_direct' for r in good) else 'CROSS_VERIFIED' if len({r['origin'] for r in good if r['origin'].startswith('independent:')})>=2 else 'PENDING_VERIFICATION' if len(good)>1 else 'SINGLE_SOURCE' if good else 'CONFLICTED'
+        status='CONFLICTED' if len(versions)>1 or len(ids)>1 or any(len(year_ids[(day[:4],n)])>1 for n in ids) or any(not r['valid'] for r in rows) else 'OFFICIAL_VERIFIED' if any(r['origin']=='official_direct' for r in good) else 'CROSS_VERIFIED' if len({r['origin'] for r in good if r['origin'].startswith('independent:')})>=2 else 'PENDING_VERIFICATION' if len(good)>1 else 'SINGLE_SOURCE' if good else 'CONFLICTED'
         out.append(dict(day=day,number=rows[0]['number'] if len(ids)==1 else None,numbers=json.loads(chosen['nums']) if chosen else [],status=status,sources=list(dict.fromkeys(r['source'] for r in rows)),observations=len(rows)))
     return out
 
@@ -92,14 +95,25 @@ def simulate(trials=100000,seed_value=20261217):
     return [dict(k=k,count=v,observed=v/trials,theory=probability(k)) for k,v in enumerate(hist)]
 
 def backtest(rows,min_train=20):
+    # Walk-forward only. Inputs must have independent/official verification.
+    rows=sorted((r for r in rows if r.get('status') in ('OFFICIAL_VERIFIED','CROSS_VERIFIED') and validate(r['numbers'])),key=lambda r:r['day'])
     rng=random.Random(42); scores={'uniform':[],'frequency':[]}; brier={'uniform':[],'frequency':[]}
     for i in range(min_train,len(rows)):
         prev=rows[:i]; target=set(rows[i]['numbers']); counts=collections.Counter(n for r in prev for n in r['numbers'])
-        probs=[(counts[n]+22/80*20)/(i+20) for n in range(1,81)]
+        probs=[(counts[n]+22/80*20)/(i+20) for n in GLOBAL_RESEARCH_POOL]
         for name,p in [('uniform',[22/80]*80),('frequency',probs)]:
-            brier[name].append(sum((q-(n in target))**2 for n,q in enumerate(p,1))/80)
-            s=set(rng.sample(USER_COUPON_POOL,10)) if name=='uniform' else set(sorted(USER_COUPON_POOL,key=lambda n:(-p[n-1],n))[:10]); scores[name].append(len(s&target))
-    return [dict(method=m,n=len(v),mean_hits=sum(v)/len(v) if v else None,brier=sum(brier[m])/len(v) if v else None) for m,v in scores.items()]
+            brier[name].append(sum((p[n-1]-(n in target))**2 for n in USER_COUPON_POOL)/37)
+            if name=='uniform':batch=sample_sets(rng.getrandbits(64))
+            else:
+                # Experimental weighted random sampling without replacement. No proven edge.
+                batch=[];seen=set()
+                while len(batch)<10:
+                    keys=[(rng.random()**(1/p[n-1]),n) for n in USER_COUPON_POOL]
+                    s=tuple(sorted(n for _,n in sorted(keys,reverse=True)[:10]))
+                    if s not in seen:seen.add(s);batch.append(list(s))
+            if not valid_batch(batch):raise ValueError('invalid backtest batch')
+            scores[name].extend(len(set(s)&target) for s in batch)
+    return [dict(method=m,n=len(brier[m]),columns=len(v),mean_hits=sum(v)/len(v) if v else None,brier=sum(brier[m])/len(v) if v else None,histogram=[v.count(k) for k in range(11)]) for m,v in scores.items()]
 
 def experiment(c,target,seed_value):
     day=dt.date.fromisoformat(target)
