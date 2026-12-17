@@ -46,7 +46,7 @@ def draws(c):
         good=[r for r in rows if r['valid']]; versions={r['nums'] for r in good}; ids={r['number'] for r in rows}
         chosen=good[0] if good and len(versions)==1 and len(ids)==1 else None
         status='CONFLICTED' if len(versions)>1 or len(ids)>1 or any(len(year_ids[(day[:4],n)])>1 for n in ids) or any(not r['valid'] for r in rows) else 'OFFICIAL_VERIFIED' if any(r['origin']=='official_direct' for r in good) else 'CROSS_VERIFIED' if len({r['origin'] for r in good if r['origin'].startswith('independent:')})>=2 else 'PENDING_VERIFICATION' if len(good)>1 else 'SINGLE_SOURCE' if good else 'CONFLICTED'
-        out.append(dict(day=day,number=rows[0]['number'] if len(ids)==1 else None,numbers=json.loads(chosen['nums']) if chosen else [],status=status,sources=list(dict.fromkeys(r['source'] for r in rows)),observations=len(rows)))
+        out.append(dict(day=day,number=rows[0]['number'] if len(ids)==1 else None,numbers=json.loads(chosen['nums']) if chosen and status!='CONFLICTED' else [],status=status,sources=list(dict.fromkeys(r['source'] for r in rows)),observations=len(rows)))
     return out
 
 def eligible(c): return [r for r in draws(c) if r['status'] in ('OFFICIAL_VERIFIED','CROSS_VERIFIED')]
