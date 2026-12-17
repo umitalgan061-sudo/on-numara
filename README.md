@@ -26,3 +26,6 @@ Araştırma ve tarihsel çekilişler 1–80 olarak korunur. Yerel deney motoru 1
 
 ## Tarihsel arşiv denetimi
 Historical archive audit iş akışı her gün 04:15 Türkiye saati için zamanlanmıştır (GitHub gecikmeleri olabilir). Lotobak açık CSV'sini geçici SQLite içine alır, kaynak hash'i ve doğrulama raporuyla Excel/JSON artefaktı üretir. Kaynağın resmî URL içermesi tek başına resmî doğrulama değildir. Çıktı otomatik olarak canlıya veya eğitim verisine aktarılmaz. Aynı yıl/çekiliş numarası birden fazla tarihteyse karantina. 10 kümelik kronolojik backtest yalnızca doğrulanmış veriyle çalışır.
+
+### Geniş arşiv ile yayın
+2020 sonrası açık veri kopyasını dahil etmek için `python scripts/audit_archive.py` ardından `python scripts/build_hosting.py --archive-csv archive-audit/source.csv` çalıştırın. Ardından hedefli Firebase deploy komutu aynıdır. Varsayılan çevrimdışı derleme yalnızca 13 başlangıç kaydını içerir; otomatik Firebase yayını geniş arşiv denetimini ve derlemeyi zorunlu tutar, kaynak alınamazsa yeni yayın yapmaz. Arşiv kaynağı ve SHA-256 state.json'da kayıtlıdır; tek kaynaklı gözlemler doğrulanmış veri sayılmaz.
