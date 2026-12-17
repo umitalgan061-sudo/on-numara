@@ -1,0 +1,33 @@
+name: Historical archive audit
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '15 1 * * *'
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/archive-audit.yml'
+      - 'scripts/audit_archive.py'
+permissions:
+  contents: read
+concurrency:
+  group: historical-archive-audit
+  cancel-in-progress: false
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt
+      - run: python -m unittest discover -s tests -v
+      - run: python scripts/audit_archive.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: archive-audit
+          path: archive-audit/
+          retention-days: 7

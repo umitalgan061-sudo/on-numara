@@ -23,3 +23,6 @@ GitHub Actions otomatik yayın için, mevcut projeye ait yetkili Firebase servis
 
 ## 5–41 araştırma havuzu
 Araştırma ve tarihsel çekilişler 1–80 olarak korunur. Yerel deney motoru 10 farklı, sıralı, benzersiz 10 sayı içeren kümeyi yalnızca 5–41 aralığında üretir. Önceki sürümün deneyleri silinmez; yeni çıktılardan ayrılır. Havuz olasılığı ve sabit kolon olasılığı farklıdır. 44 ardışık alternatif havuz sadece betimleyici karşılaştırmadır. 10 milyon denemelik havuz marjinal dağılım simülasyonu Python fonksiyonu olarak mevcut; canlı Hosting yalnızca salt okunur araştırma görüntüsü sunar. 36 Excel sayfası. Model eğitiminde veri yetersiz; doğrulanmış tahmin üstünlüğü yok. Tüm tarihsel arşiv, gelişmiş ML ve otomasyonlar henüz tamamlanmadı.
+
+## Tarihsel arşiv denetimi
+Historical archive audit iş akışı her gün 04:15 Türkiye saati için zamanlanmıştır (GitHub gecikmeleri olabilir). Lotobak açık CSV'sini geçici SQLite içine alır, kaynak hash'i ve doğrulama raporuyla Excel/JSON artefaktı üretir. Kaynağın resmî URL içermesi tek başına resmî doğrulama değildir. Çıktı otomatik olarak canlıya veya eğitim verisine aktarılmaz. Aynı yıl/çekiliş numarası birden fazla tarihteyse karantina. 10 kümelik kronolojik backtest yalnızca doğrulanmış veriyle çalışır.
