@@ -10,6 +10,7 @@ on:
       - 'index.html'
       - 'engine.py'
       - 'pool_research.py'
+      - 'scripts/audit_archive.py'
       - 'exporter.py'
       - 'data/seed.json'
       - 'requirements.txt'
@@ -33,7 +34,15 @@ jobs:
           python-version: '3.12'
       - run: pip install -r requirements.txt
       - run: python -m unittest discover -s tests -v
-      - run: python scripts/build_hosting.py
+      - name: Audit public archive and build expanded Hosting snapshot
+        run: |
+          python scripts/audit_archive.py
+          python scripts/build_hosting.py --archive-csv archive-audit/source.csv
+      - uses: actions/upload-artifact@v4
+        with:
+          name: firebase-hosting-expanded
+          path: public/
+          retention-days: 7
       - name: Validate dedicated Firebase target
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT || secrets.FIREBASE_SERVICE_ACCOUNT_PROJELERIM_8FECD }}
@@ -68,14 +77,16 @@ jobs:
       - name: Verify live archive
         run: |
           python - <<'PY'
-          import json, os, urllib.request, time
+          import json, os, urllib.request, time, pathlib
           site=os.environ['FIREBASE_SITE_ID']
           assert site == 'on-numara'
+          expected=json.loads(pathlib.Path('public/state.json').read_text())
           for attempt in range(6):
               try:
                   with urllib.request.urlopen(f'https://{site}.web.app/state.json',timeout=15) as r:
                       state=json.load(r)
-                  assert len(state['draws'])==13 and state['verified']==0
+                  assert len(state['draws'])==len(expected['draws']) and state['verified']==expected['verified']
+                  assert state['archive']['sha256']==expected['archive']['sha256']
                   assert state['pool']['summary']['version']=='5-41-v1'
                   with urllib.request.urlopen(f'https://{site}.web.app/',timeout=15) as r:
                       assert 'ON NUMARA' in r.read().decode()

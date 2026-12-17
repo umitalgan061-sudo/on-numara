@@ -7,3 +7,5 @@ data/*.xlsx
 .firebase/
 firebase-debug.log*
 public/
+
+archive-audit/
