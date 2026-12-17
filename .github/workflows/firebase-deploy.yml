@@ -9,6 +9,7 @@ on:
       - 'scripts/build_hosting.py'
       - 'index.html'
       - 'engine.py'
+      - 'pool_research.py'
       - 'exporter.py'
       - 'data/seed.json'
       - 'requirements.txt'
@@ -75,6 +76,7 @@ jobs:
                   with urllib.request.urlopen(f'https://{site}.web.app/state.json',timeout=15) as r:
                       state=json.load(r)
                   assert len(state['draws'])==13 and state['verified']==0
+                  assert state['pool']['summary']['version']=='5-41-v1'
                   with urllib.request.urlopen(f'https://{site}.web.app/',timeout=15) as r:
                       assert 'ON NUMARA' in r.read().decode()
                   print(f'Live verified: https://{site}.web.app/')
