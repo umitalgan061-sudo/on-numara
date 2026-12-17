@@ -3,6 +3,7 @@ import sys, json, tempfile, pathlib, datetime, argparse, hashlib
 sys.path.insert(0,str(pathlib.Path(__file__).resolve().parents[1]))
 from engine import ROOT, connect, seed, draws, eligible, descriptive, frequencies, probability, backtest, research_state, import_csv, LOT
 from exporter import export
+from research_integrity import coverage,analysis,model_gate,VERSION as RELEASE_VERSION,canonical_hash
 parser=argparse.ArgumentParser(); parser.add_argument('--archive-csv',type=pathlib.Path); args=parser.parse_args()
 out=ROOT/'public'; out.mkdir(exist_ok=True)
 with tempfile.TemporaryDirectory() as tmp:
@@ -16,7 +17,7 @@ with tempfile.TemporaryDirectory() as tmp:
         if result['valid']<1:raise ValueError('Archive contained no structurally valid rows')
         archive={'mode':'expanded_single_source','source':LOT,'sha256':hashlib.sha256(raw).hexdigest(),'import':result}
     ds=draws(c)
-    state={'draws':ds,'verified':len(eligible(c)),'freq':frequencies(descriptive(c)),'prob':[probability(k) for k in range(11)],'backtest':backtest(eligible(c)),'pool':research_state(descriptive(c)),'logs':[], 'snapshot':max(r['day'] for r in ds),'archive':archive}
+    state={'draws':ds,'verified':len(eligible(c)),'freq':frequencies(descriptive(c)),'prob':[probability(k) for k in range(11)],'backtest':backtest(eligible(c)),'pool':research_state(descriptive(c)),'logs':[], 'snapshot':max(r['day'] for r in ds),'archive':archive,'release_version':RELEASE_VERSION,'coverage':coverage(ds),'research':analysis(descriptive(c)),'model_gate':model_gate(ds),'dataset_sha256':canonical_hash(ds)}
     (out/'state.json').write_text(json.dumps(state,ensure_ascii=False),encoding='utf8')
     export(c,out/'On_Numara_Master_Database.xlsx')
     c.close()

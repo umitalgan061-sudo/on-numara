@@ -1,6 +1,8 @@
 name: Deploy On Numara to Firebase Hosting
 on:
   workflow_dispatch:
+  schedule:
+    - cron: '45 1 * * *'
   push:
     branches: [main]
     paths:
@@ -9,6 +11,9 @@ on:
       - 'scripts/build_hosting.py'
       - 'index.html'
       - 'engine.py'
+      - 'research_integrity.py'
+      - 'scripts/guard_release.py'
+      - 'scripts/verify_workbook.py'
       - 'pool_research.py'
       - 'scripts/audit_archive.py'
       - 'exporter.py'
@@ -43,7 +48,12 @@ jobs:
           name: firebase-hosting-expanded
           path: public/
           retention-days: 7
+      - run: python scripts/verify_workbook.py
+      - name: Guard existing live archive
+        id: guard
+        run: python scripts/guard_release.py
       - name: Validate dedicated Firebase target
+        if: steps.guard.outputs.publish == 'true'
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT || secrets.FIREBASE_SERVICE_ACCOUNT_PROJELERIM_8FECD }}
         run: |
@@ -68,6 +78,7 @@ jobs:
               raise SystemExit('Unsafe Hosting target mapping.')
           PY
       - name: Deploy only On Numara site
+        if: steps.guard.outputs.publish == 'true'
         uses: FirebaseExtended/action-hosting-deploy@v0
         with:
           firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT || secrets.FIREBASE_SERVICE_ACCOUNT_PROJELERIM_8FECD }}
@@ -75,6 +86,7 @@ jobs:
           target: on-numara
           channelId: live
       - name: Verify live archive
+        if: steps.guard.outputs.publish == 'true'
         run: |
           python - <<'PY'
           import json, os, urllib.request, time, pathlib
@@ -90,6 +102,9 @@ jobs:
                   assert state['pool']['summary']['version']=='5-41-v1'
                   with urllib.request.urlopen(f'https://{site}.web.app/',timeout=15) as r:
                       assert 'ON NUMARA' in r.read().decode()
+                  with urllib.request.urlopen(f'https://{site}.web.app/On_Numara_Master_Database.xlsx',timeout=30) as r:
+                      assert r.read()==pathlib.Path('public/On_Numara_Master_Database.xlsx').read_bytes()
+                  assert state['dataset_sha256']==expected['dataset_sha256']
                   print(f'Live verified: https://{site}.web.app/')
                   break
               except Exception:

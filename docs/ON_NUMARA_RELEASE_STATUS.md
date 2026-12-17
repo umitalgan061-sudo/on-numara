@@ -4,3 +4,6 @@
 Archive audit job: daily 04:15 Istanbul, isolated downloadable report; no automatic official verification or promotion. Cross-date duplicate year/draw number quarantine; ten experimental sets per backtest target; verify execution via Actions.
 
 First archive audit succeeded: 655 draws 2020-08-03 through 2026-12-14; 642 SINGLE_SOURCE, 12 PENDING_VERIFICATION, 1 CONFLICTED, 0 independently verified. Expanded hosting build consumes audited CSV when explicitly requested; deployment requires it and checks live archive hash. Source-specific failures block new deployment; existing release remains untouched.
+
+## v0.3 integrity increment
+Coverage, normalized observation hash, SQLite descriptive research memory, model gate, workbook-to-JSON comparison, live non-regression guard, daily scheduled deployment with unchanged snapshot skip. Historical archive and independent verification still incomplete. No trained model claimed.

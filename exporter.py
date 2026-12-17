@@ -2,6 +2,7 @@
 from engine import *
 from collections import Counter
 from pool_research import *
+from research_integrity import coverage,evidence,analysis,research_memory,model_gate
 
 def sheet_data(c):
     ds=draws(c); clean=descriptive(c); verified=eligible(c)
@@ -20,7 +21,7 @@ def sheet_data(c):
         for j,s in enumerate(e['sets'],1):
             coupons.append([e['target'],j,*s,e['method'],e['created']]); results.append([e['target'],j,len(set(s)&set(target['numbers'])) if target else None,'VERIFIED' if target else 'PENDING'])
     sheets = {
-      'Ozet': [['Gösterge','Değer'],['Sürüm','0.2.0'],['Arşivlenen',len(ds)],['Resmi/bağımsız doğrulanan',len(verified)],['Kaynak eşleşmesi bekleyen',sum(r['status']=='PENDING_VERIFICATION' for r in ds)],['Çelişkili',sum(r['status']=='CONFLICTED' for r in ds)],['Analiz kapsamı','Yalnızca çelişkisiz ön kayıtlar; kesin doğrulanmış değil'],['Arşiv tamlığı','Bilinmiyor'],['Teorik sayı olasılığı',22/80]],
+      'Ozet': [['Gösterge','Değer'],['Sürüm','0.3.0'],['Arşivlenen',len(ds)],['Resmi/bağımsız doğrulanan',len(verified)],['Kaynak eşleşmesi bekleyen',sum(r['status']=='PENDING_VERIFICATION' for r in ds)],['Çelişkili',sum(r['status']=='CONFLICTED' for r in ds)],['Analiz kapsamı','Yalnızca çelişkisiz ön kayıtlar; kesin doğrulanmış değil'],['Arşiv tamlığı','Bilinmiyor'],['Teorik sayı olasılığı',22/80]],
       'Tum_Cekilisler':[header]+[row(r) for r in ds], 'Dogrulanmis_Veriler':[header]+[row(r) for r in verified], 'Eksik_Veriler':[['Tarih','Açıklama']]+missing,'Celiskili_Veriler':[header]+[row(r) for r in ds if r['status']=='CONFLICTED'],
       'Sayi_Frekanslari':[['Sayı','Adet','Ön kayıt oranı','Son tarih']]+[[r['number'],r['count'],r['rate'],r['last']] for r in freq], 'Yillik_Analiz':[['Yıl','Çelişkisiz ön kayıt']]+[[k,v] for k,v in sorted(years.items())], 'Aylik_Analiz':[['Ay','Çelişkisiz ön kayıt']]+[[k,v] for k,v in sorted(months.items())],
       'Sayi_Ciftleri':[['Sayı 1','Sayı 2','Adet']]+[[*k,v] for k,v in sorted(pair.items())], 'Sayi_Ucluleri':[['Sayı 1','Sayı 2','Sayı 3','Adet']]+[[*k,v] for k,v in sorted(triple.items())],
@@ -51,6 +52,16 @@ def sheet_data(c):
       'Kolon_Performans_Gecmisi':sheets['Kupon_Sonuclari'],
       'Havuz_Zaman_Pencereleri':[['Pencere','Kayıt','Yeterli kayıt','Ortalama','En az 10 oranı']]+[[r['window'],r['n'],r['complete'],r['mean'],r['at_least_10']] for r in w],
       'Eski_Deney_Kayitlari':[['Hedef','Tarih','Özet','Durum']]+[[r['target'],r['created'],r['digest'],'Önceki sürüm; yeni kolon ekranından hariç'] for r in c.execute('SELECT * FROM experiments') if not valid_experiment_json(r['body'])]
+    })
+    cov=coverage(ds); ev=evidence(c); report=analysis(clean); memory=research_memory(c,report); gate=model_gate(ds)
+    sheets.update({
+      'Yillik_Kapsam':[['Yıl','Bulunan','Doğrulanan','Tek kaynak','Teyit bekliyor','Çelişki','Nominal beklenen','Nominal eksik','Nominal kapsam','Takvim notu']]+[[r[k] for k in ('year','found','verified','single','pending','conflicted','expected_nominal','nominal_missing','nominal_coverage','calendar_basis')] for r in cov],
+      'Tek_Kaynakli_Veriler':[header]+[row(r) for r in ds if r['status']=='SINGLE_SOURCE'],
+      'Resmi_Dogrulanan':[header]+[row(r) for r in ds if r['status']=='OFFICIAL_VERIFIED'],
+      'Bagimsiz_Dogrulanan':[header]+[row(r) for r in ds if r['status']=='CROSS_VERIFIED'],
+      'Gozlem_Hashleri':[['Tarih','No','Kaynak','Köken','İçerik özeti SHA256','Alınma zamanı']]+[[r[k] for k in ('day','number','source','origin','observation_sha256','ingested_at')] for r in ev],
+      'Arastirma_Hafizasi':[['Kimlik','Veri hash','Yöntem','Durum','N','Ortalama','Sınırlama']]+[[r['id'],r['data_sha256'],r['version'],r['status'],r['n'],r['mean'],r.get('limitations',r['scope'])] for r in memory],
+      'Model_Egitim_Kapisi':[['Gösterge','Değer']]+[[k,v] for k,v in gate.items()],
     })
     return sheets
 
