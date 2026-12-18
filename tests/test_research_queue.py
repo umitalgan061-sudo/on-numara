@@ -22,3 +22,20 @@ class ResearchQueueTests(unittest.TestCase):
             state = run(root, recover=recover)
             self.assertEqual(state['years']['2003']['attempts'], 1)
             self.assertEqual(state['years']['2004']['status'], 'FAILED')
+
+    def test_lock_blocks_concurrent_writer(self):
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as root:
+            (Path(root)/'queue.lock').touch()
+            with self.assertRaises(FileExistsError):
+                run(root, recover=lambda *args: self.fail('unexpected recovery'))
+
+    def test_interrupted_task(self):
+        import json
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as root:
+            path = Path(root)/'queue.json'
+            path.write_text(json.dumps({'schema': 1, 'years': {'2003': {'status': 'RUNNING', 'attempts': 1}}}))
+            state = run(root, recover=lambda *args: dict(months_collected=12, months_attempted=12, collected=50))
+            self.assertEqual(state['years']['2003']['status'], 'COLLECTED')
+            self.assertEqual(state['years']['2003']['attempts'], 1)
