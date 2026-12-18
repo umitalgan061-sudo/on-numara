@@ -78,3 +78,23 @@ class ResearchQueueTests(unittest.TestCase):
             state = run(root, recover=lambda *args: dict(months_collected=12, months_attempted=12, collected=50))
             self.assertEqual(state['years']['2003']['status'], 'COLLECTED')
             self.assertEqual(state['years']['2003']['attempts'], 1)
+
+    def test_monthly_resume_and_source_blocks(self):
+        with tempfile.TemporaryDirectory() as root:
+            seen = []
+            def recover(year, output, month_only):
+                seen.append((year, month_only))
+                return {'months': [{'status': 'COLLECTED'}], 'collected': 4}
+            run(root, recover=recover, monthly=True)
+            state = run(root, recover=recover, monthly=True)
+            self.assertEqual(seen, [(2003, 1), (2003, 2)])
+            self.assertEqual(state['tasks']['2013-01']['status'], 'BLOCKED')
+            self.assertEqual(state['tasks']['2003-01']['status'], 'COLLECTED')
+
+    def test_monthly_failure_backoff(self):
+        with tempfile.TemporaryDirectory() as root:
+            def recover(*args, **kwargs):
+                raise OSError('offline')
+            state = run(root, recover=recover, monthly=True)
+            self.assertEqual(state['tasks']['2003-01']['status'], 'FAILED')
+            self.assertIn('next_at', state['tasks']['2003-01'])
