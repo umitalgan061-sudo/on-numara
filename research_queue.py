@@ -3,6 +3,7 @@ import argparse
 import datetime as dt
 import json
 import pathlib
+import os
 from archive_recovery import recover_year
 
 def save(path, state):
@@ -14,11 +15,26 @@ def save(path, state):
 def run(root, budget=1, recover=recover_year):
     root = pathlib.Path(root)
     root.mkdir(parents=True, exist_ok=True)
+    lock = root/'queue.lock'
+    fd = os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+    try:
+        return _run_locked(root, budget, recover)
+    finally:
+        os.close(fd)
+        lock.unlink()
+
+def _run_locked(root, budget, recover):
+    root = pathlib.Path(root)
+    root.mkdir(parents=True, exist_ok=True)
     path = root/'queue.json'
     state = json.loads(path.read_text(encoding='utf8')) if path.exists() else {
         'schema': 1, 'years': {str(y): {'status': 'PENDING', 'attempts': 0} for y in range(2003, 2013)}}
     if state['schema'] != 1:
         raise ValueError('Unknown queue schema')
+    for task in state['years'].values():
+        if task['status'] == 'RUNNING':
+            task.update(status='PARTIAL', attempts=max(0, task['attempts']-1), error='Interrupted previous run')
+    save(path, state)
     candidates = sorted(state['years'].items(), key=lambda x: (x[1]['attempts'], x[0]))
     for year, task in candidates:
         if budget <= 0:
