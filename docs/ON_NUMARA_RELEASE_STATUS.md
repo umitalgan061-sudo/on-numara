@@ -13,3 +13,6 @@ Three real August 2002 records staged as Lotobak-derived observations, not verif
 
 ## v0.4 evidence increment
 Ten additional dated Lotobak-derived September and December 2002 records (13 historical observations total). Expected expanded archive 668 if modern count stays at 655. All remain unverified. Lotobil number-only table comparison is review-only: exact year/number matches do not verify date or independence, no status promotion. Source audit fails closed on unavailable source or invalid layout. No model training or PWA claimed.
+
+## v0.5 unified data integrity increment
+Eight additional October–November 2002 records, completing the 21 records listed by the Lotobak 2002 archive. Expected expanded snapshot: 676 if modern CSV remains 655. Shared initializer and dataset digest across local, audit and Hosting; local dataset/research history persisted. Provenance labels alone cannot promote verification. Source policy failures retained in JSON artifacts. This is a partial v0.5 release: 2003–2020 archive, official evidence promotion, durable CI memory, full identity migration, model training and PWA remain outstanding. Actual release and tests must be verified via Actions.
