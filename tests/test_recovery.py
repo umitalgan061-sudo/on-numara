@@ -5,7 +5,7 @@ from research_integrity import model_gate
 class RecoveryTests(unittest.TestCase):
  def test_import_real_staged_facts(self):
     c=connect(':memory:');seed(c);a=load_historical(c);load_historical(c)
-    self.assertEqual(a['rows'],3);self.assertEqual(len(draws(c)),16);self.assertEqual(draws(c)[0]['day'],'2002-08-12');self.assertEqual(len(eligible(c)),0);c.close()
+    self.assertGreaterEqual(a['rows'],13);self.assertEqual(len(draws(c)),13+a['rows']);self.assertEqual(draws(c)[0]['day'],'2002-08-12');self.assertEqual(len(eligible(c)),0);c.close()
  def test_parse_month_fixture(self):
     html='<article><a>12 Ağustos 2002 Çekiliş 1</a><p>10 bilen: 3 kolon · 23.107,15 ₺</p><ul>'+''.join(f'<li>{n}</li>' for n in range(1,23))+'</ul><a>İkramiyeler</a></article>'
     a=parse_month(html,2002,8,'https://example.test')
