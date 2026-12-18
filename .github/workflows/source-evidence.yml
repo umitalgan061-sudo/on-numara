@@ -1,0 +1,41 @@
+name: Alternate archive evidence audit
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '15 2 * * 1'
+  push:
+    branches: [main]
+    paths: ['source_evidence.py', '.github/workflows/source-evidence.yml']
+permissions:
+  contents: read
+concurrency:
+  group: on-numara-source-evidence
+  cancel-in-progress: false
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Read live public archive
+        run: |
+          mkdir -p archive-audit
+          python - <<'PY'
+          import pathlib, urllib.request, json
+          with urllib.request.urlopen('https://on-numara.web.app/state.json',timeout=25) as r:
+              data=r.read(20_000_001)
+          if len(data)>20_000_000: raise ValueError('Archive exceeds size limit')
+          assert isinstance(json.loads(data)['draws'],list)
+          pathlib.Path('archive-audit/live-state.json').write_bytes(data)
+          PY
+      - name: Compare alternate undated archive
+        run: python source_evidence.py --state archive-audit/live-state.json
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: source-evidence-review
+          path: archive-audit/source-evidence.json
+          retention-days: 7
