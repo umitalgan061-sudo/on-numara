@@ -34,7 +34,7 @@ jobs:
       - name: Compare alternate undated archive
         run: python source_evidence.py --state archive-audit/live-state.json
       - uses: actions/upload-artifact@v4
-        if: success()
+        if: always()
         with:
           name: source-evidence-review
           path: archive-audit/source-evidence.json
