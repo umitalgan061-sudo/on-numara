@@ -48,3 +48,33 @@ class ResearchQueueTests(unittest.TestCase):
             state = run(root, recover=lambda *args: dict(months_collected=12, months_attempted=12, collected=50))
             self.assertEqual(state['years']['2003']['status'], 'COLLECTED')
             self.assertEqual(state['years']['2003']['attempts'], 1)
+
+    def test_process_death_releases_lock(self):
+        import subprocess
+        import sys
+        from pathlib import Path
+        import time
+        with tempfile.TemporaryDirectory() as root:
+            marker = Path(root)/'ready'
+            code = ("from research_queue import run\n"
+                    "from pathlib import Path\n"
+                    "import sys, time\n"
+                    "def recover(*args):\n"
+                    "    Path(sys.argv[1], 'ready').touch()\n"
+                    "    time.sleep(60)\n"
+                    "run(sys.argv[1], recover=recover)\n")
+            child = subprocess.Popen([sys.executable, '-c', code, root])
+            try:
+                deadline = time.monotonic() + 15
+                while not marker.exists() and child.poll() is None and time.monotonic() < deadline:
+                    time.sleep(0.05)
+                self.assertTrue(marker.exists())
+                with self.assertRaises(OSError):
+                    run(root, recover=lambda *args: self.fail('unexpected recovery'))
+            finally:
+                if child.poll() is None:
+                    child.kill()
+                child.wait(timeout=10)
+            state = run(root, recover=lambda *args: dict(months_collected=12, months_attempted=12, collected=50))
+            self.assertEqual(state['years']['2003']['status'], 'COLLECTED')
+            self.assertEqual(state['years']['2003']['attempts'], 1)
