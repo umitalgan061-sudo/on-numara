@@ -26,9 +26,18 @@ class ResearchQueueTests(unittest.TestCase):
     def test_lock_blocks_concurrent_writer(self):
         from pathlib import Path
         with tempfile.TemporaryDirectory() as root:
+            def recover(*args):
+                with self.assertRaises(OSError):
+                    run(root, recover=lambda *args: self.fail('unexpected recovery'))
+                return dict(months_collected=12, months_attempted=12, collected=50)
+            run(root, recover=recover)
+
+    def test_stale_lock_file_is_not_a_lock(self):
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as root:
             (Path(root)/'queue.lock').touch()
-            with self.assertRaises(FileExistsError):
-                run(root, recover=lambda *args: self.fail('unexpected recovery'))
+            state = run(root, recover=lambda *args: dict(months_collected=12, months_attempted=12, collected=50))
+            self.assertEqual(state['years']['2003']['status'], 'COLLECTED')
 
     def test_interrupted_task(self):
         import json
