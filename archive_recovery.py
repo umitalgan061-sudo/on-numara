@@ -41,13 +41,16 @@ def load_historical(c,path=None):
         ingest(c,**r)
     c.commit()
     return {'rows':len(rows),'sha256':hashlib.sha256(raw).hexdigest(),'origin':'derived historical source; not official verification'}
-def recover_year(year,output):
+def recover_year(year,output,month_only=None):
     if not 2002<=year<=2012:raise ValueError('Only documented Lotobak coverage 2002–2012')
     out=pathlib.Path(output);out.mkdir(parents=True,exist_ok=True)
     robot=urllib.robotparser.RobotFileParser(SOURCE+'/robots.txt')
     with urllib.request.urlopen(urllib.request.Request(robot.url,headers={'User-Agent':AGENT}),timeout=20) as r:robot.parse(r.read(500000).decode('utf8').splitlines())
     reports=[];all_rows=[]
     months=range(8,13) if year==2002 else range(1,12) if year==2012 else range(1,13)
+    if month_only is not None:
+        if month_only not in months:raise ValueError('Month outside documented coverage')
+        months=(month_only,)
     for month in months:
         url=f'{SOURCE}/sonuclar/on-numara/arsiv/{year}/{month:02}/'
         file=out/f'{year}-{month:02}.json'
@@ -63,6 +66,7 @@ def recover_year(year,output):
             rows=parse_month(raw.decode('utf8'),year,month,url)
             item.update(status='COLLECTED',raw_sha256=hashlib.sha256(raw).hexdigest(),retrieved_at=datetime.datetime.now(datetime.timezone.utc).isoformat(),records=rows)
             all_rows.extend(rows)
+        except PermissionError as e:item.update(status='BLOCKED',error=str(e))
         except Exception as e:item['error']=str(e)
         temp=file.with_suffix('.tmp');temp.write_text(json.dumps(item,ensure_ascii=False,indent=2),encoding='utf8');temp.replace(file);reports.append(item)
     report={'year':year,'collected':len(all_rows),'months_collected':sum(r['status']=='COLLECTED' for r in reports),'months_attempted':len(reports),'status':'STAGED_NOT_VERIFIED','months':reports}
