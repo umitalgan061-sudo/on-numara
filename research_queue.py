@@ -16,12 +16,20 @@ def run(root, budget=1, recover=recover_year):
     root = pathlib.Path(root)
     root.mkdir(parents=True, exist_ok=True)
     lock = root/'queue.lock'
-    fd = os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
-    try:
+    # Keep the inode stable; the OS releases the lock even on process death.
+    with lock.open('a+b') as handle:
+        if os.name == 'nt':
+            import msvcrt
+            handle.seek(0, 2)
+            if handle.tell() == 0:
+                handle.write(b'0')
+                handle.flush()
+            handle.seek(0)
+            msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
+        else:
+            import fcntl
+            fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
         return _run_locked(root, budget, recover)
-    finally:
-        os.close(fd)
-        lock.unlink()
 
 def _run_locked(root, budget, recover):
     root = pathlib.Path(root)
