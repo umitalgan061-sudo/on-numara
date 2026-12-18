@@ -1,5 +1,5 @@
 """Review-only cross-source audit. Number agreement is not proof of independence."""
-import argparse, collections, datetime, hashlib, json, pathlib, re, urllib.parse, urllib.request, urllib.robotparser
+import argparse, collections, datetime, hashlib, json, pathlib, re, urllib.parse, urllib.request, urllib.robotparser, urllib.error
 from html.parser import HTMLParser
 
 SOURCE = 'https://lotobil.com/On-Numara-Butun-Sonuc-Listesi'
@@ -96,6 +96,11 @@ def compare(archive, state):
             'date_verified':False,'promoted':0,
             'counts':dict(collections.Counter(r['status'] for r in results)), 'results':results}
 
+class SourceError(Exception):
+    def __init__(self,status,message):
+        super().__init__(message)
+        self.status=status
+
 def fetch():
     """Fail closed if robots or access is unavailable; no bypass."""
     robot = urllib.robotparser.RobotFileParser()
@@ -108,9 +113,20 @@ def fetch():
             data=response.read(limit+1)
         if len(data)>limit: raise ValueError('Source exceeds byte limit')
         return data
-    robot.parse(read('https://lotobil.com/robots.txt',500_000).decode('utf-8').splitlines())
-    if not robot.can_fetch(AGENT,SOURCE): raise PermissionError('Source disallowed by robots.txt')
-    return read(SOURCE,MAX_BYTES)
+    try:
+        policy=read('https://lotobil.com/robots.txt',500_000).decode('utf-8')
+    except (urllib.error.URLError, ValueError, UnicodeError, TimeoutError) as exc:
+        raise SourceError('POLICY_UNCONFIRMED',str(exc)) from exc
+    robot.parse(policy.splitlines())
+    if not robot.can_fetch(AGENT,SOURCE):
+        raise SourceError('ACCESS_DISALLOWED','Source disallowed by robots.txt')
+    try:
+        return read(SOURCE,MAX_BYTES)
+    except urllib.error.HTTPError as exc:
+        status='RATE_LIMITED' if exc.code==429 else 'ACCESS_DISALLOWED' if exc.code in (401,403) else 'SOURCE_UNAVAILABLE'
+        raise SourceError(status,str(exc)) from exc
+    except (urllib.error.URLError, ValueError, TimeoutError) as exc:
+        raise SourceError('SOURCE_UNAVAILABLE',str(exc)) from exc
 
 def main():
     p=argparse.ArgumentParser()
@@ -118,18 +134,31 @@ def main():
     p.add_argument('--html',type=pathlib.Path,help='Optional previously obtained source HTML')
     p.add_argument('--output',type=pathlib.Path,default=pathlib.Path('archive-audit/source-evidence.json'))
     a=p.parse_args()
-    raw=a.html.read_bytes() if a.html else fetch()
-    if len(raw)>MAX_BYTES: raise ValueError('Source exceeds byte limit')
-    rows,rejected=parse_archive(raw.decode('utf-8-sig'))
     state=json.loads(a.state.read_text(encoding='utf-8'))
-    report=compare(rows,state)
-    report.update(source_sha256=hashlib.sha256(raw).hexdigest(), dataset_sha256=state.get('dataset_sha256'),
+    failure=False
+    try:
+        raw=a.html.read_bytes() if a.html else fetch()
+        if len(raw)>MAX_BYTES: raise ValueError('Source exceeds byte limit')
+        try:
+            rows,rejected=parse_archive(raw.decode('utf-8-sig'))
+        except (ValueError, UnicodeError) as exc:
+            raise SourceError('FORMAT_CHANGED',str(exc)) from exc
+        report=compare(rows,state)
+        report.update(source_sha256=hashlib.sha256(raw).hexdigest(),
+                      source_rows=len(rows),rejected_rows=rejected)
+    except (SourceError, OSError, ValueError) as exc:
+        failure=True
+        report={'source':SOURCE,'status':getattr(exc,'status','PARSE_FAILED'),
+                'error':str(exc),'source_independence':'UNKNOWN','promoted':0,
+                'date_verified':False,'results':[]}
+    report.update(dataset_sha256=state.get('dataset_sha256'),
                   retrieved_at=datetime.datetime.now(datetime.timezone.utc).isoformat(),
-                  source_rows=len(rows), rejected_rows=rejected, mode='local_html' if a.html else 'network')
+                  mode='local_html' if a.html else 'network')
     a.output.parent.mkdir(parents=True,exist_ok=True)
     tmp=a.output.with_suffix('.tmp')
     tmp.write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding='utf-8')
     tmp.replace(a.output)
     print(json.dumps({k:v for k,v in report.items() if k!='results'},ensure_ascii=False))
+    if failure: raise SystemExit(1)
 
 if __name__=='__main__': main()

@@ -2,7 +2,7 @@
 from engine import *
 from collections import Counter
 from pool_research import *
-from research_integrity import coverage,evidence,analysis,research_memory,model_gate
+from research_integrity import coverage,evidence,analysis,research_memory,model_gate,VERSION as RELEASE_VERSION
 
 def sheet_data(c):
     ds=draws(c); clean=descriptive(c); verified=eligible(c)
@@ -21,7 +21,7 @@ def sheet_data(c):
         for j,s in enumerate(e['sets'],1):
             coupons.append([e['target'],j,*s,e['method'],e['created']]); results.append([e['target'],j,len(set(s)&set(target['numbers'])) if target else None,'VERIFIED' if target else 'PENDING'])
     sheets = {
-      'Ozet': [['Gösterge','Değer'],['Sürüm','0.4.0'],['Arşivlenen',len(ds)],['Resmi/bağımsız doğrulanan',len(verified)],['Kaynak eşleşmesi bekleyen',sum(r['status']=='PENDING_VERIFICATION' for r in ds)],['Çelişkili',sum(r['status']=='CONFLICTED' for r in ds)],['Analiz kapsamı','Yalnızca çelişkisiz ön kayıtlar; kesin doğrulanmış değil'],['Arşiv tamlığı','Bilinmiyor'],['Teorik sayı olasılığı',22/80]],
+      'Ozet': [['Gösterge','Değer'],['Sürüm',RELEASE_VERSION],['Arşivlenen',len(ds)],['Resmi/bağımsız doğrulanan',len(verified)],['Kaynak eşleşmesi bekleyen',sum(r['status']=='PENDING_VERIFICATION' for r in ds)],['Çelişkili',sum(r['status']=='CONFLICTED' for r in ds)],['Analiz kapsamı','Yalnızca çelişkisiz ön kayıtlar; kesin doğrulanmış değil'],['Arşiv tamlığı','Bilinmiyor'],['Teorik sayı olasılığı',22/80]],
       'Tum_Cekilisler':[header]+[row(r) for r in ds], 'Dogrulanmis_Veriler':[header]+[row(r) for r in verified], 'Eksik_Veriler':[['Tarih','Açıklama']]+missing,'Celiskili_Veriler':[header]+[row(r) for r in ds if r['status']=='CONFLICTED'],
       'Sayi_Frekanslari':[['Sayı','Adet','Ön kayıt oranı','Son tarih']]+[[r['number'],r['count'],r['rate'],r['last']] for r in freq], 'Yillik_Analiz':[['Yıl','Çelişkisiz ön kayıt']]+[[k,v] for k,v in sorted(years.items())], 'Aylik_Analiz':[['Ay','Çelişkisiz ön kayıt']]+[[k,v] for k,v in sorted(months.items())],
       'Sayi_Ciftleri':[['Sayı 1','Sayı 2','Adet']]+[[*k,v] for k,v in sorted(pair.items())], 'Sayi_Ucluleri':[['Sayı 1','Sayı 2','Sayı 3','Adet']]+[[*k,v] for k,v in sorted(triple.items())],

@@ -1,6 +1,6 @@
-# On Numara — Araştırma Laboratuvarı v0.4.0
+# On Numara — Araştırma Laboratuvarı v0.5.0
 
-Yerel Python uygulaması. Bahis işlemi yok, kazanma avantajı iddiası yok. 13 çekiliş, 26 gözlem, 12 teyit bekleyen, 1 çelişkili; kesin doğrulanan 0. Veri arşivi eksik. Derin öğrenme, kaynak keşfi, sürekli otomasyon henüz yok.
+Yerel Python uygulaması. Bahis işlemi yok, kazanma avantajı iddiası yok. Çevrimdışı yerel başlangıçta 13 seed ve 21 tarihsel çekiliş (34 farklı tarih); geniş arşiv için CSV eşitlemesi gerekir. 0 bağımsız doğrulanmış kayıt (son yayın denetimi). Veri arşivi eksik. Derin öğrenme, kaynak keşfi, sürekli otomasyon henüz yok.
 
 Windows: BASLAT.bat. Alternatif: Python 3.10+, pip install -r requirements.txt; python app.py. Yerel adres http://127.0.0.1:8788/. Veri data/on_numara.sqlite3 içinde. Excel ekrandan indirilir. Tek seferlik senkronizasyon: python app.py --sync. Test: python -m unittest discover -s tests -v.
 
@@ -14,7 +14,10 @@ Windows (depo klasöründe, Firebase CLI yetkili hesabıyla):
 git pull --ff-only
 python -m pip install -r requirements.txt
 python -m unittest discover -s tests -v
-python scripts/build_hosting.py
+python scripts/audit_archive.py
+python scripts/build_hosting.py --archive-csv archive-audit/source.csv
+python scripts/verify_workbook.py
+# CI dağıtımı canlı arşiv gerileme kontrolü uygular; manuel yayından önce karşılaştırın.
 firebase deploy --only hosting:on-numara --project projelerim-8fecd
 ```
 Hosting, salt okunur arşiv ve Excel sunar; Python motoru veya otomasyon çalıştırmaz. Ücretli servis gerekmez.
@@ -22,7 +25,7 @@ Hosting, salt okunur arşiv ve Excel sunar; Python motoru veya otomasyon çalı�
 GitHub Actions otomatik yayın için, mevcut projeye ait yetkili Firebase servis hesabı JSON'unu yalnızca GitHub repository secret olarak `FIREBASE_SERVICE_ACCOUNT` veya `FIREBASE_SERVICE_ACCOUNT_PROJELERIM_8FECD` adıyla tanımlayın. Anahtar commit edilmez veya sohbette paylaşılmaz. Dağıtım yalnızca main dalından, sabit site hedefiyle yapılır; yetki eksikse güvenli şekilde durur. Başka siteleri hedefleyen Firebase CLI tarafından üretilen workflow'ları depoya eklemeyin. `Deploy On Numara to Firebase Hosting` iş akışı manuel de çalıştırılabilir.
 
 ## 5–41 araştırma havuzu
-Araştırma ve tarihsel çekilişler 1–80 olarak korunur. Yerel deney motoru 10 farklı, sıralı, benzersiz 10 sayı içeren kümeyi yalnızca 5–41 aralığında üretir. Önceki sürümün deneyleri silinmez; yeni çıktılardan ayrılır. Havuz olasılığı ve sabit kolon olasılığı farklıdır. 44 ardışık alternatif havuz sadece betimleyici karşılaştırmadır. 10 milyon denemelik havuz marjinal dağılım simülasyonu Python fonksiyonu olarak mevcut; canlı Hosting yalnızca salt okunur araştırma görüntüsü sunar. 36 Excel sayfası. Model eğitiminde veri yetersiz; doğrulanmış tahmin üstünlüğü yok. Tüm tarihsel arşiv, gelişmiş ML ve otomasyonlar henüz tamamlanmadı.
+Araştırma ve tarihsel çekilişler 1–80 olarak korunur. Yerel deney motoru 10 farklı, sıralı, benzersiz 10 sayı içeren kümeyi yalnızca 5–41 aralığında üretir. Önceki sürümün deneyleri silinmez; yeni çıktılardan ayrılır. Havuz olasılığı ve sabit kolon olasılığı farklıdır. 44 ardışık alternatif havuz sadece betimleyici karşılaştırmadır. 10 milyon denemelik havuz marjinal dağılım simülasyonu Python fonksiyonu olarak mevcut; canlı Hosting yalnızca salt okunur araştırma görüntüsü sunar. 43 Excel sayfası. Model eğitiminde veri yetersiz; doğrulanmış tahmin üstünlüğü yok. Tüm tarihsel arşiv, gelişmiş ML ve otomasyonlar henüz tamamlanmadı.
 
 ## Tarihsel arşiv denetimi
 Historical archive audit iş akışı her gün 04:15 Türkiye saati için zamanlanmıştır (GitHub gecikmeleri olabilir). Lotobak açık CSV'sini geçici SQLite içine alır, kaynak hash'i ve doğrulama raporuyla Excel/JSON artefaktı üretir. Kaynağın resmî URL içermesi tek başına resmî doğrulama değildir. Çıktı otomatik olarak canlıya veya eğitim verisine aktarılmaz. Aynı yıl/çekiliş numarası birden fazla tarihteyse karantina. 10 kümelik kronolojik backtest yalnızca doğrulanmış veriyle çalışır.
@@ -32,4 +35,7 @@ Historical archive audit iş akışı her gün 04:15 Türkiye saati için zamanl
 
 Research integrity: 43 Excel sheets, nominal annual coverage (historical denominator unknown), observation hashes, idempotent SQLite research memory, model training gate, descriptive bootstrap/entropy/lag correlation. Daily 04:45 Istanbul Hosting workflow compares prior live archive and skips unchanged scheduled releases. Failed or shrinking archives are blocked. Source checksums are not official verification.
 
-Historical recovery: 3 August 2002 draws from Lotobak's MPİ-derived monthly page, not independently verified. Expanded build combines modern CSV with committed historical facts; hashes remain separate. `python archive_recovery.py --year 2002` collects review-only monthly checkpoints, honors robots.txt, and does not automatically publish staged results. Supported documented years 2002–2012. Browser archive search and status filters. Model readiness exposes chronological split counts and blockers.
+Historical recovery: 21 August–December 2002 draws from Lotobak's MPİ-derived monthly page, not independently verified. Expanded build combines modern CSV with committed historical facts; hashes remain separate. `python archive_recovery.py --year 2002` collects review-only monthly checkpoints, honors robots.txt, and does not automatically publish staged results. Supported documented years 2002–2012. Browser archive search and status filters. Model readiness exposes chronological split counts and blockers.
+
+## Unified dataset v0.5
+Yerel başlangıçta tarihsel kayıtlar yüklenir. `python app.py --archive-csv archive-audit/source.csv --sync` ortak CSV içe aktarımını kullanır; aynı girdilerle Hosting ve yerel snapshot veri hash'i eşleşir. Yerel özel kayıtlar ve geçmiş deneyler korunur, bu nedenle kullanıcı veri tabanı canlı arşivden farklı olabilir. Veri sürümleri ve araştırma özeti yerel SQLite'ta saklanır. Sadece origin etiketleri doğrulama sayılmaz; kanıtlı onay altyapısı tamamlanana kadar kayıtlar doğrulanmamış kalır. Lotobil politika hataları JSON raporuna yazılır ve denetim başarısız olarak görünür; otomatik erişim zorlanmaz. 2003–2020 arşiv genişletme, resmi doğrulama, model eğitimi ve PWA henüz tamamlanmadı.

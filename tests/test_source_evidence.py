@@ -28,3 +28,26 @@ class EvidenceTests(unittest.TestCase):
 
     def test_reject_wrong_layout(self):
         with self.assertRaises(ValueError): parse_archive('<h2>2002</h2><table><tr><td>1</td></tr></table>')
+
+    def test_unconfirmed_policy_is_reported_and_not_bypassed(self):
+        from source_evidence import fetch, SourceError
+        from unittest.mock import patch
+        from urllib.error import HTTPError
+        with patch('source_evidence.urllib.request.urlopen',side_effect=HTTPError('https://lotobil.com/robots.txt',404,'Not Found',None,None)) as get:
+            with self.assertRaises(SourceError) as caught:
+                fetch()
+            self.assertEqual(caught.exception.status,'POLICY_UNCONFIRMED')
+            self.assertEqual(get.call_count,1)
+
+    def test_failed_audit_writes_report(self):
+        import tempfile, pathlib, json
+        from unittest.mock import patch
+        from source_evidence import main, SourceError
+        with tempfile.TemporaryDirectory() as folder:
+            state=pathlib.Path(folder)/'state.json'; state.write_text('{"draws":[]}')
+            out=pathlib.Path(folder)/'report.json'
+            with patch('sys.argv',['source_evidence.py','--state',str(state),'--output',str(out)]), patch('source_evidence.fetch',side_effect=SourceError('POLICY_UNCONFIRMED','404')):
+                with self.assertRaises(SystemExit): main()
+            report=json.loads(out.read_text())
+            self.assertEqual(report['status'],'POLICY_UNCONFIRMED')
+            self.assertEqual(report['promoted'],0)

@@ -11,6 +11,7 @@ on:
       - 'scripts/build_hosting.py'
       - 'index.html'
       - 'engine.py'
+      - 'unified_data.py'
       - 'research_integrity.py'
       - 'archive_recovery.py'
       - 'data/historical_observations.json'
