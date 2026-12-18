@@ -10,3 +10,6 @@ Coverage, normalized observation hash, SQLite descriptive research memory, model
 
 ## v0.4 incremental archive recovery
 Three real August 2002 records staged as Lotobak-derived observations, not verified; expected expanded snapshot 658 records if modern source stays at 655. Recovery job uses bounded monthly requests and review-only artifacts. Browser archive filters. Model readiness expanded. No training, PWA or complete pre-2020 archive claimed.
+
+## v0.4 evidence increment
+Ten additional dated Lotobak-derived September and December 2002 records (13 historical observations total). Expected expanded archive 668 if modern count stays at 655. All remain unverified. Lotobil number-only table comparison is review-only: exact year/number matches do not verify date or independence, no status promotion. Source audit fails closed on unavailable source or invalid layout. No model training or PWA claimed.
