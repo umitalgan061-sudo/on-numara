@@ -14,6 +14,7 @@ on:
       - 'unified_data.py'
       - 'research_integrity.py'
       - 'archive_recovery.py'
+      - 'research_queue.py'
       - 'data/historical_observations.json'
       - 'scripts/guard_release.py'
       - 'scripts/verify_workbook.py'
