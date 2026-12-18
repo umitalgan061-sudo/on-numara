@@ -33,6 +33,8 @@ jobs:
             await page.locator('#recentrows tr').first().waitFor();
             assert.equal(await page.locator('#recentrows tr').count(),80);
             assert.equal(await page.locator('#recentwindow option').count(),25);
+            assert.equal(await page.locator('#recentscope').inputValue(),'verified');
+            await page.selectOption('#recentscope','exploratory');
             await page.selectOption('#recentwindow','n3');
             await page.click('#recentrun');
             assert.match(await page.locator('#recentinfo').innerText(),/^3 kayıt/);
