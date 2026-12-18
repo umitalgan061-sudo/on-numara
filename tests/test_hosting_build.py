@@ -9,7 +9,10 @@ class HostingBuildTests(unittest.TestCase):
         subprocess.run([sys.executable,str(root/'scripts/build_hosting.py'),'--archive-csv',str(p)],cwd=root,check=True,capture_output=True)
         data=json.loads((root/'public/state.json').read_text(encoding='utf8'))
         self.assertEqual(data['archive']['mode'],'expanded_single_source')
-        self.assertEqual(data['verified'],0);self.assertEqual(len(data['draws']),17)
+        self.assertEqual(data['verified'],0);historical=json.loads((root/'data/historical_observations.json').read_text(encoding='utf8'));self.assertEqual(len(data['draws']),14+len(historical))
+        self.assertGreaterEqual(len(historical),13)
+        for row in historical:
+            self.assertTrue(any(r['day']==row['day'] and r['numbers']==row['nums'] and r['status']=='SINGLE_SOURCE' for r in data['draws']))
         self.assertTrue(any(r['day']=='2024-01-01' and r['status']=='SINGLE_SOURCE' for r in data['draws']))
         self.assertEqual(len(data['archive']['sha256']),64)
         self.assertEqual(data['pool']['summary']['size'],37)
