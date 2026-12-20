@@ -2,7 +2,9 @@ name: Deploy On Numara to Firebase Hosting
 on:
   workflow_dispatch:
   schedule:
-    - cron: '45 1 * * *'
+    - cron: '45 1 * * *'      # nightly refresh (04:45 Istanbul)
+    - cron: '30 19 * * 1,5'   # Monday and Friday evening after the draw (22:30 Istanbul)
+    - cron: '0 21 * * 1,5'    # second evening pass in case the source publishes late (00:00 Istanbul)
   push:
     branches: [main]
     paths:
@@ -26,12 +28,14 @@ on:
       - 'scripts/guard_release.py'
       - 'scripts/verify_workbook.py'
       - 'pool_research.py'
+      - 'prediction_engine.py'
+      - 'scripts/update_predictions.py'
       - 'scripts/audit_archive.py'
       - 'exporter.py'
       - 'data/seed.json'
       - 'requirements.txt'
 permissions:
-  contents: read
+  contents: write   # only to append data/predictions.json before each draw
 concurrency:
   group: on-numara-firebase-live
   cancel-in-progress: false
@@ -45,15 +49,29 @@ jobs:
       FIREBASE_SITE_ID: on-numara
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
       - run: pip install -r requirements.txt
       - run: python -m unittest discover -s tests -v
-      - name: Audit public archive and build expanded Hosting snapshot
+      - name: Audit public archive
+        run: python scripts/audit_archive.py
+      - name: Record prediction columns for the next draw (append-only ledger)
         run: |
-          python scripts/audit_archive.py
-          python scripts/build_hosting.py --archive-csv archive-audit/source.csv
+          python scripts/update_predictions.py --archive-csv archive-audit/source.csv
+          if ! git diff --quiet -- data/predictions.json || [ -n "$(git status --porcelain -- data/predictions.json)" ]; then
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git add data/predictions.json
+            git commit -m 'Record prediction columns for the next draw'
+            git pull --rebase origin main
+            python -c "import prediction_engine as p, json; p.verify_chain(json.load(open('data/predictions.json')))"
+            git push origin HEAD:main
+          fi
+      - name: Build expanded Hosting snapshot
+        run: python scripts/build_hosting.py --archive-csv archive-audit/source.csv
       - uses: actions/upload-artifact@v4
         with:
           name: firebase-hosting-expanded
@@ -112,10 +130,12 @@ jobs:
                   assert len(state['draws'])==len(expected['draws']) and state['verified']==expected['verified']
                   assert state['archive']['sha256']==expected['archive']['sha256']
                   assert state['pool']['summary']['version']=='5-41-v1'
+                  assert state['predictions']['version']==expected['predictions']['version']
+                  assert state['predictions']['chain_head']==expected['predictions']['chain_head']
                   with urllib.request.urlopen(f'https://{site}.web.app/',timeout=15) as r:
                       page=r.read().decode()
                       assert 'ON NUMARA' in page and 'data-mode="static"' in page and '__TOKEN__' not in page
-                  for asset in ('manifest.webmanifest','icon.svg','sw.js','app.js','mc-worker.js'):
+                  for asset in ('manifest.webmanifest','icon.svg','sw.js','predict.js','app.js','mc-worker.js'):
                       with urllib.request.urlopen(f'https://{site}.web.app/{asset}',timeout=15) as r:
                           assert r.read()==pathlib.Path('public',asset).read_bytes()
                   with urllib.request.urlopen(f'https://{site}.web.app/On_Numara_Master_Database.xlsx',timeout=30) as r:

@@ -35,7 +35,7 @@ with tempfile.TemporaryDirectory() as tmp:
 html=build_static_html((ROOT/'index.html').read_text(encoding='utf8'))
 (out/'index.html').write_text(html,encoding='utf8')
 build_id=(VERSION+'-'+state['dataset_sha256'][:12]).replace('.','-')
-for name in ('manifest.webmanifest','icon.svg','app.js','mc-worker.js'):
+for name in ('manifest.webmanifest','icon.svg','predict.js','app.js','mc-worker.js'):
     shutil.copyfile(ROOT/'web'/name,out/name)
 (out/'sw.js').write_text((ROOT/'web'/'sw.js').read_text(encoding='utf8').replace('__BUILD__',build_id),encoding='utf8')
 print(f'Hosting snapshot: {len(ds)} draws, {state["verified"]} verified; public/ ready')

@@ -6,7 +6,7 @@ from archive_recovery import load_historical
 from research_integrity import (VERSION, VERIFIED, canonical_hash, coverage,
                                 analysis, model_gate, research_memory)
 import datetime as _dt
-import stats_engine, combination_engine, backtest_engine, ml_models
+import stats_engine, combination_engine, backtest_engine, ml_models, prediction_engine
 _CACHE={}  # derived research results keyed by dataset hash; recomputed when data change
 
 def initialize(c, archive_csv=None, include_historical=True):
@@ -67,12 +67,16 @@ def snapshot(c, archive=None, persist=False, include_logs=False):
         walk_verified=backtest_engine.run(verified,'verified',info['dataset_sha256']) if len(verified)>=31 else None
         _CACHE.clear(); _CACHE[info['dataset_sha256']]=cached=(stats,walk,walk_verified)
     stats,walk,walk_verified=cached
+    predictions=prediction_engine.state(clean)  # ledger and next target change over time; replay is cached inside
     lab=ml_models.lab_state(rows)
     if persist:
         record_experiment(c,'stats',stats_engine.METHOD_VERSION,info['dataset_sha256'],{'scope':stats['scope']},
                           {'n':stats['n'],'chi_square':stats['chi_square'],'anomalies':len(stats['anomalies']['flagged'])})
         record_experiment(c,'walk_forward',backtest_engine.VERSION,info['dataset_sha256'],{'scope':walk['scope'],'configs':list(backtest_engine.CONFIGS)},
                           {'n':walk['n'],'tests':walk['tests'],'beats_uniform':walk['beats_uniform'],'conclusion':walk['conclusion']})
+        retro=predictions['retrospective']
+        record_experiment(c,'prediction_retro',prediction_engine.VERSION,info['dataset_sha256'],{'pool':retro['pool'],'targets':retro['targets']},
+                          {m['method']:{'n':m['n'],'mean_hits':m['mean_hits'],'holm_p':m['holm_p']} for m in retro['summary']})
     return {'draws':rows,'verified':len(verified),'freq':frequencies(clean),
             'prob':[probability(k) for k in range(11)],'backtest':backtest(verified),
             'pool':research_state(clean),'logs':[dict(r) for r in c.execute(
@@ -81,7 +85,7 @@ def snapshot(c, archive=None, persist=False, include_logs=False):
             'release_version':VERSION,'coverage':coverage(rows),'research':report,
             'model_gate':model_gate(rows),'dataset_sha256':info['dataset_sha256'],'dataset':info,
             'stats':stats,'combinations':combination_engine.all_systems(),'walk_forward':walk,
-            'walk_forward_verified':walk_verified,'ai_lab':lab,'quality':quality(rows),
+            'walk_forward_verified':walk_verified,'predictions':predictions,'ai_lab':lab,'quality':quality(rows),
             'experiments':experiments(c),'generated_at':_dt.datetime.now(_dt.timezone.utc).replace(microsecond=0).isoformat()}
 
 def ensure_registry(c):

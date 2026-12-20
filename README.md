@@ -1,6 +1,6 @@
-# On Numara — Araştırma Laboratuvarı 10.0
+# On Numara — Araştırma Laboratuvarı 10.1
 
-On Numara çekilişleri için arşiv, betimleyici istatistik, olasılık, Monte Carlo, kombinasyon ve walk-forward backtesting platformu. Bahis veya kupon işlemi yoktur; kazanma garantisi veya tahmin üstünlüğü iddia edilmez. Adil çekilişlerde geçmiş sonuçlar gelecekteki sonuçları öngörmez.
+On Numara çekilişleri için otomatik güncellenen arşiv, 5–41 aralığında tahmin kolonları ve bunların kayıtlı karnesi, betimleyici istatistik, olasılık, Monte Carlo, kombinasyon ve walk-forward backtesting platformu. Bahis veya kupon işlemi yoktur; kazanma garantisi veya tahmin üstünlüğü iddia edilmez. Adil çekilişlerde geçmiş sonuçlar gelecekteki sonuçları öngörmez.
 
 - Canlı (salt okunur): https://on-numara.web.app/ — Firebase projesi `projelerim-8fecd`, tek hedef `on-numara`.
 - Yerel uygulama (tam özellik): Windows'ta `BASLAT.bat`; diğerlerinde Python 3.10+, `pip install -r requirements.txt`, `python app.py` → http://127.0.0.1:8788/
@@ -16,13 +16,16 @@ On Numara çekilişleri için arşiv, betimleyici istatistik, olasılık, Monte 
 | Backtesting | Genişleyen ve kayan pencereli walk-forward, sızıntı koruması, Holm. Keşifsel veride hiçbir yöntem tekdüze referansı geçmedi. |
 | Yapay zekâ | Model kaydı ve eğitim kapısı; doğrulanmış veri olmadığı için model eğitilmedi. Ağır kütüphaneler bağımlılık değildir. |
 | Hafıza | Değiştirilemez deney kaydı (SQLite); Hosting yayın sürümünün kaydını gösterir. |
-| Excel | 59 sayfa; filtre, sabit başlık, açıklama, grafik, rapor bilgisi. |
+| Tahmin merkezi | Her çekilişten önce beş yöntemle 5–41 aralığından 10 sayılık kolon; `data/predictions.json` içinde zincirleme SHA-256 ile değiştirilemez kayıt; çekiliş sonrası isabet analizi, canlı karne ve son 200 çekilişlik geriye dönük karne. Tarayıcıda istenen aralıkla kolon üretme, cihazda kaydetme ve herhangi bir kolonu geçmişte analiz etme. |
+| Canlı veri | GitHub Actions açık CSV'yi her gece ve Pazartesi/Cuma akşamı iki kez çeker, tahmin kaydını günceller ve yayınlar. |
+| Excel | 61 sayfa; filtre, sabit başlık, açıklama, grafik, rapor bilgisi. |
 | PWA | Ana ekrana ekleme, çevrimdışı arşiv ve analiz, güncelleme bildirimi. |
 
 ## Komutlar
 ```
 python -m unittest discover -s tests -v
 python scripts/audit_archive.py
+python scripts/update_predictions.py --archive-csv archive-audit/source.csv
 python scripts/build_hosting.py --archive-csv archive-audit/source.csv
 python scripts/verify_workbook.py
 python scripts/quality_gate.py

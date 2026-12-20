@@ -226,7 +226,7 @@ async function refresh(){
   state=data; validCache=null;
   $('loaderror').classList.remove('show');
   renderSummary(); renderRecent(); renderCheckOptions(); renderYears(); renderArchive(); renderFreq(); renderPool(); renderProb(); renderIntegrity();
-  [renderStats,renderAI,renderCombos,renderBacktest,renderExperiments,renderSystem,renderMCHistory].forEach(f=>{ try{ f(); }catch(e){ console.warn('Bölüm çizilemedi',e); } });
+  [renderPredictions,renderStats,renderAI,renderCombos,renderBacktest,renderExperiments,renderSystem,renderMCHistory].forEach(f=>{ try{ f(); }catch(e){ console.warn('Bölüm çizilemedi',e); } });
   showOffline();
 }
 function load(){ refresh().catch(e=>{ $('loaderrortext').textContent=e.message+(navigator.onLine===false?' · İnternet bağlantısı yok gibi görünüyor.':''); $('loaderror').classList.add('show'); $('latestdate').textContent='Arşiv yüklenemedi'; $('latestdraw').textContent='Arşiv yüklenemedi: '+e.message; }); }
@@ -243,6 +243,73 @@ if(MODE==='local'){
   const imp=$('importbtn'); if(imp)imp.addEventListener('click',async()=>{ const f=$('file').files[0]; if(!f)return setMsg('msg','Önce bir CSV dosyası seç.','error'); await action('/api/import',{csv:await f.text()}); });
   const ex=$('exprun'); if(ex)ex.addEventListener('click',()=>action('/api/experiment',{target:$('target').value},'sets'));
 }
+
+
+/* ---------- prediction centre ---------- */
+const PR=window.OnNumaraPredict||null;
+const PSTATUS={SCORED:'Değerlendirildi',PENDING:'Çekiliş bekleniyor',NO_RESULT:'Sonuç bulunamadı'};
+let myDraft=null, myRange=[5,41];
+function methodName(m){ return (state&&state.predictions&&state.predictions.methods&&state.predictions.methods[m])||(PR&&PR.NAMES[m])||m; }
+function colBalls(nums,drawn){ const d=el('div',null,'balls'); const s=drawn?new Set(drawn):null; nums.forEach(n=>d.append(ball(n,'sm'+(s?(s.has(n)?' hit':''):'')))); return d; }
+function predCard(title,nums,extra,drawn){ const c=el('div',null,'predcol'); c.append(el('h4',title),colBalls(nums,drawn)); if(extra)c.append(el('small',extra)); return c; }
+function parseColumn(txt){ const nums=String(txt).split(/[^0-9]+/).filter(Boolean).map(Number); if(nums.length!==10)return [null,'Tam olarak 10 sayı gir (şu an '+nums.length+' sayı var).']; if(nums.some(n=>!Number.isInteger(n)||n<1||n>80))return [null,'Sayılar 1 ile 80 arasında olmalı.']; if(new Set(nums).size!==10)return [null,'Aynı sayıyı iki kez giremezsin.']; return [nums.sort((a,b)=>a-b),null]; }
+function nextDrawDay(){ const p=state&&state.predictions; if(p&&p.next_target)return p.next_target; const last=(validDraws().at(-1)||{}).day||today(); return nextNominal(addDays(last>today()?last:today(),last>=today()?1:0)); }
+function renderPredictions(){
+  const p=state.predictions;
+  if(!p){ $('prednext').textContent='Tahmin verisi bu yayında yok.'; return; }
+  if(p.disclaimer)$('preddisclaimer').textContent=p.disclaimer;
+  const pend=p.pending||[], box=$('predcols');
+  if(pend.length){
+    const day=pend[0].target_day, rows=pend.filter(r=>r.target_day===day);
+    $('prednext').textContent=longDate(day)+' çekilişi için kolonlar '+new Date(rows[0].created_at).toLocaleString('tr-TR',{dateStyle:'short',timeStyle:'short',timeZone:'Europe/Istanbul'})+' tarihinde kaydedildi. Yalnızca '+shortDate(rows[0].train_last_day)+' ve öncesindeki '+nf.format(rows[0].train_n)+' çekiliş kullanıldı.';
+    box.replaceChildren(...rows.map(r=>predCard(methodName(r.method),r.numbers,'Kayıt kimliği '+r.id.slice(0,12)+'…')));
+  } else if(p.preview){
+    $('prednext').textContent=longDate(p.preview.target_day)+' çekilişi için önizleme. Kolonlar bir sonraki otomatik güncellemede kayda alınır; o ana kadar arşive yeni çekiliş eklenirse değişebilir.';
+    box.replaceChildren(...(p.order||Object.keys(p.preview.columns)).map(m=>predCard(methodName(m),p.preview.columns[m],'Önizleme, henüz kayıtlı değil')));
+  } else { $('prednext').textContent='Sıradaki çekiliş için kayıt saati ('+(p.cutoff||'18:00')+') geçti; kolonlar bir sonraki çekiliş için hazırlanacak.'; box.replaceChildren(); }
+  const by={}; validDraws().forEach(r=>by[r.day]=r);
+  const recs=(p.records||[]).filter(r=>r.status!=='PENDING').slice(0,60);
+  rowsOf($('predrows'),recs.length?recs.map(r=>[shortDate(r.target_day),methodName(r.method),colBalls(r.numbers,by[r.target_day]&&by[r.target_day].numbers),{v:r.hits==null?'—':r.hits+' / 10',c:'num'+(r.prize_tier?' good':'')},(PSTATUS[r.status]||r.status)+(r.prize_tier?' · ikramiye kademesi':'')]):[[ 'Henüz sonuçlanmış kayıt yok. İlk kayıtlı kolonlar çekiliş sonucu arşive girince burada değerlendirilir.','','','','' ]]);
+  const live=p.live_summary||[];
+  rowsOf($('predlive'),live.map(s=>[s.name||methodName(s.method),{v:nf.format(s.n),c:'num'},{v:num(s.mean_hits,2),c:'num'},{v:num(s.expected,2),c:'num'},{v:s.n?nf.format(s.prize_hits)+' / '+num(s.prize_expected,1):'—',c:'num'},{v:s.best==null?'—':s.best,c:'num'}]));
+  const rt=p.retrospective;
+  if(rt){
+    $('predretronote').textContent='Son '+nf.format(rt.targets)+' çekiliş ('+shortDate(rt.first)+' – '+shortDate(rt.last)+'), '+rt.pool[0]+'–'+rt.pool[1]+' aralığı. Her hedefte yöntem yalnızca önceki çekilişleri gördü. Bu bir simülasyondur; canlı kayıt yukarıdadır. Beklenen ikramiye kademesi sıklığı kolon başına '+pct(p.prize_probability)+'.';
+    rowsOf($('predretro'),rt.summary.map(s=>[s.name||methodName(s.method),{v:nf.format(s.n),c:'num'},{v:num(s.mean_hits,2),c:'num'},{v:num(s.expected,2),c:'num'},{v:nf.format(s.prize_hits)+' / '+num(s.prize_expected,1),c:'num'},{v:s.holm_p==null?'—':num(s.holm_p,3),c:'num'},s.beats_expected?'Beklenenin anlamlı üstünde':'Beklenenden anlamlı farkı yok']));
+  }
+  const sel=$('mymethod'); if(sel.options.length<2)(p.order||[]).forEach(m=>{ const o=el('option',methodName(m)); o.value=m; sel.append(o); });
+  renderMyColumns();
+}
+function myColumns(){ try{ const a=JSON.parse(localStorage.getItem('on-numara-mycols')||'[]'); return Array.isArray(a)?a.filter(c=>c&&validDay(c.target)&&Array.isArray(c.numbers)&&c.numbers.length===10):[]; }catch(e){ return []; } }
+function saveMyColumns(a){ try{ localStorage.setItem('on-numara-mycols',JSON.stringify(a.slice(-200))); return true; }catch(e){ return false; } }
+function renderMyColumns(){
+  const by={}; validDraws().forEach(r=>by[r.day]=r); const cols=myColumns().slice().reverse();
+  rowsOf($('mycolrows'),cols.length?cols.map(c=>{ const d=by[c.target]; const h=d&&PR?PR.hits(c.numbers,d.numbers):null; const del=el('button','Sil','btn ghost'); del.type='button'; del.addEventListener('click',()=>{ saveMyColumns(myColumns().filter(x=>x.id!==c.id)); renderMyColumns(); });
+    return [new Date(c.at).toLocaleString('tr-TR',{dateStyle:'short',timeStyle:'short'})+' · '+(c.label||''),shortDate(c.target),colBalls(c.numbers,d&&d.numbers),h==null?'Çekiliş bekleniyor':h+' / 10'+(PRIZE_TIERS.includes(h)?' · ikramiye kademesi':''),del]; }):[[ 'Kayıtlı kolonun yok.','','','','' ]]);
+}
+$('mypredform').addEventListener('submit',ev=>{ ev.preventDefault(); if(!state||!PR)return setMsg('mypredstatus','Tahmin modülü yüklenemedi.','error');
+  let lo,hi; try{ [lo,hi]=PR.checkPool($('mylo').value,$('myhi').value); }catch(e){ return setMsg('mypredstatus',e.message,'error'); }
+  const target=nextDrawDay(); if(!target)return setMsg('mypredstatus','Sıradaki çekiliş günü bulunamadı.','error');
+  const m=$('mymethod').value, methods=m==='hepsi'?PR.ORDER:[m], cols=PR.predict(validDraws(),target,lo,hi,methods);
+  myDraft={target,lo,hi,cols}; myRange=[lo,hi];
+  $('mypredcols').replaceChildren(...methods.map(x=>predCard(methodName(x),cols[x],lo+'–'+hi+' aralığı · '+shortDate(target)+' çekilişi için')));
+  setMsg('mypredstatus',longDate(target)+' çekilişi için '+methods.length+' kolon üretildi. Yalnızca bu tarihten önceki çekilişler kullanıldı.','ok');
+  $('mypredsave').disabled=false; $('myretro').disabled=false; $('myretrowrap').hidden=true;
+});
+$('mypredsave').addEventListener('click',()=>{ if(!myDraft)return; const list=myColumns(), at=Date.now();
+  Object.entries(myDraft.cols).forEach(([m,nums],i)=>list.push({id:at+'-'+i,at,target:myDraft.target,label:methodName(m)+' · '+myDraft.lo+'–'+myDraft.hi,numbers:nums}));
+  const ok=saveMyColumns(list); setMsg('mypredstatus',ok?'Kolonlar bu cihaza kaydedildi.':'Tarayıcı kaydetmeye izin vermedi.',ok?'ok':'error'); if(ok)$('mypredsave').disabled=true; renderMyColumns(); });
+$('myretro').addEventListener('click',()=>{ if(!PR||!state)return; const [lo,hi]=myRange; setMsg('mypredstatus','Geçmiş çekilişlerde deneniyor…');
+  setTimeout(()=>{ const res=PR.retrospective(validDraws(),200,lo,hi); const pz=p=>p.filter(h=>PRIZE_TIERS.includes(h)).length;
+    rowsOf($('myretrorows'),PR.ORDER.map(m=>{ const h=res[m]; return [methodName(m),{v:nf.format(h.length),c:'num'},{v:h.length?num(h.reduce((a,b)=>a+b,0)/h.length,2):'—',c:'num'},{v:nf.format(pz(h)),c:'num'}]; }));
+    $('myretrowrap').hidden=false; setMsg('mypredstatus',lo+'–'+hi+' aralığı son '+nf.format((res[PR.ORDER[0]]||[]).length)+' çekilişte denendi. Beklenen ortalama isabet 2,75.','ok'); },20); });
+$('colform').addEventListener('submit',ev=>{ ev.preventDefault(); if(!state)return; const [nums,err]=parseColumn($('colnums').value); if(err){ $('colwrap').hidden=true; return setMsg('colstatus',err,'error'); }
+  const w=Number($('colwindow').value), all=validDraws(), rows=w?all.slice(-w):all, s=new Set(nums), dist=Array(11).fill(0); let best=null;
+  rows.forEach(r=>{ const k=r.numbers.filter(n=>s.has(n)).length; dist[k]++; if(!best||k>best.k)best={k,day:r.day}; });
+  const mean=rows.length?dist.reduce((a,c,i)=>a+c*i,0)/rows.length:null, prize=PRIZE_TIERS.reduce((a,k)=>a+dist[k],0);
+  rowsOf($('colrows'),dist.map((c,i)=>[{v:i,c:'num'},{v:nf.format(c),c:'num'},{v:rows.length?pct(c/rows.length):'—',c:'num'},{v:pct((state.prob||[])[i]),c:'num'}]).reverse());
+  $('colwrap').hidden=false;
+  setMsg('colstatus',nf.format(rows.length)+' çekilişte ortalama '+num(mean,2)+' isabet (beklenen 2,75); '+nf.format(prize)+' kez ikramiye kademesi'+(best?'; en iyi sonuç '+best.k+' / 10 ('+shortDate(best.day)+')':'')+'. Geçmiş sonuçlar gelecek hakkında bilgi vermez.','ok'); });
 
 /* ---------- offline support (static hosting only) ---------- */
 

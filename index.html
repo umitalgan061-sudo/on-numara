@@ -79,6 +79,11 @@ th[aria-sort=descending] button::after{content:"▼";font-size:10px}
 .ball.sm{width:26px;height:26px;font-size:12px}
 .ball.hit{background:var(--hit);color:var(--ink)}
 .ball.dim{opacity:.35}
+.predcols{display:grid;gap:10px;margin:10px 0}
+.predcol{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--card2)}
+.predcol h4{margin:0 0 6px;font-size:14px}
+.predcol .balls{display:flex;flex-wrap:wrap;gap:6px}
+.predcol small{display:block;color:var(--muted);margin-top:6px;overflow-wrap:anywhere}
 .hero{display:grid;gap:16px;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)}
 .latest{background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:16px;min-width:0}
 .latest h3{margin:0 0 4px;font-size:15px;color:var(--muted);font-weight:600}
@@ -86,6 +91,7 @@ th[aria-sort=descending] button::after{content:"▼";font-size:10px}
 .meta{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13px;color:var(--muted);margin:0 0 12px}
 .badge{display:inline-flex;align-items:center;gap:4px;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:600;border:1px solid currentColor;white-space:nowrap}
 .st-SINGLE_SOURCE{color:var(--warn)}.st-PENDING_VERIFICATION{color:var(--info)}.st-CONFLICTED{color:var(--bad)}.st-OFFICIAL_VERIFIED,.st-CROSS_VERIFIED,.st-VERIFIED{color:var(--ok)}
+td.good{color:var(--ok);font-weight:700}
 .empty{padding:14px;border:1px dashed var(--line);border-radius:12px;background:var(--card2);margin:10px 0}
 .empty p{margin:0 0 8px}
 .heat{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px;margin:12px 0}
@@ -178,6 +184,7 @@ footer.site p{margin:0 0 8px}
 <nav class="tabs" aria-label="Bölümler">
  <ul>
   <li><a href="#ozet">Genel Bakış</a></li>
+  <li><a href="#tahmin">Tahmin Merkezi</a></li>
   <li><a href="#kontrol">Sonuç kontrolü</a></li>
   <li><a href="#arsiv">Çekiliş Arşivi</a></li>
   <li><a href="#analiz">İstatistik Laboratuvarı</a></li>
@@ -196,8 +203,8 @@ footer.site p{margin:0 0 8px}
 </nav>
 <main id="icerik" class="wrap" tabindex="-1">
 <details class="notice" open>
- <summary>Bu site tahmin yapmaz; kupon veya bahis hizmeti vermez.</summary>
- <p>Adil çekilişlerde geçmiş sayılar gelecekteki sonuçları öngörmez. Buradaki tablolar betimleyici istatistiktir; kazanma garantisi veya satın alma önerisi değildir. Arşiv henüz tam değildir ve kayıtların çoğu tek kaynaklı ön kayıttır, resmî teyit sayılmaz. <span class="static-note">Bu web sürümü yalnızca yayınlanan arşiv kopyasını gösterir; güncelleme, yedekleme ve deneyler yerel uygulamada çalışır.</span> Şans oyunları 18 yaşından küçükler için yasaktır.</p>
+ <summary>Tahmin kolonları istatistiksel deneydir; kazanma garantisi yoktur, kupon veya bahis hizmeti verilmez.</summary>
+ <p>Adil çekilişlerde geçmiş sayılar gelecekteki sonuçları öngörmez. Buradaki tablolar betimleyici istatistiktir; kazanma garantisi veya satın alma önerisi değildir. Arşiv henüz tam değildir ve kayıtların çoğu tek kaynaklı ön kayıttır, resmî teyit sayılmaz. <span class="static-note">Bu web sürümü arşivi her Pazartesi ve Cuma çekilişinden sonra ve her gece otomatik günceller; elle içe aktarma ve yedekleme yerel uygulamada çalışır.</span> Şans oyunları 18 yaşından küçükler için yasaktır.</p>
 </details>
 <div class="banner info" id="updatebanner" role="status"><b>Yeni sürüm hazır.</b> Sayfayı yenileyince en güncel arşiv ve özellikler yüklenir. <button class="btn" type="button" id="applyupdate">Yenile</button></div>
 <div class="banner info" id="offlinebanner" role="status"><b>Çevrimdışısın.</b> <span id="offlinetext">Son kaydedilen arşiv kopyası gösteriliyor.</span></div>
@@ -223,6 +230,45 @@ footer.site p{margin:0 0 8px}
   <button class="btn ghost" type="button" id="csvall">Arşivi CSV indir</button>
   <a class="btn ghost" id="jsonlink" href="/api/state" download="on-numara-state.json">JSON indir</a>
  </div>
+</section>
+
+<section class="card" id="tahmin" aria-labelledby="h-tahmin">
+ <h2 id="h-tahmin">Tahmin merkezi</h2>
+ <p class="lead">Her Pazartesi ve Cuma çekilişinden önce beş yöntemle 5–41 aralığından 10 sayılık kolonlar seçilir, değiştirilemez biçimde kaydedilir ve çekilişten sonra tutup tutmadıkları analiz edilir.</p>
+ <p class="note" id="preddisclaimer">Kolonlar istatistiksel yöntemlerle seçilir. Adil bir çekilişte hiçbir yöntem 10 sayılık kolonun beklenen isabetini (2,75) artıramaz; kazanma garantisi yoktur.</p>
+ <h3>Sıradaki çekiliş</h3>
+ <p id="prednext" class="status-line" aria-live="polite">Yükleniyor…</p>
+ <div id="predcols" class="predcols"></div>
+ <h3>Kayıtlı tahminlerin sonuçları</h3>
+ <div class="scroll x"><table><thead><tr><th scope="col">Hedef çekiliş</th><th scope="col">Yöntem</th><th scope="col">Kolon</th><th scope="col" class="num">İsabet</th><th scope="col">Durum</th></tr></thead><tbody id="predrows"></tbody></table></div>
+ <h3>Yöntemlerin canlı karnesi</h3>
+ <p class="note">Yalnızca çekilişten önce kaydedilmiş kolonlar sayılır.</p>
+ <div class="scroll x"><table><thead><tr><th scope="col">Yöntem</th><th scope="col" class="num">Değerlendirilen</th><th scope="col" class="num">Ort. isabet</th><th scope="col" class="num">Beklenen</th><th scope="col" class="num">İkramiye kademesi</th><th scope="col" class="num">En iyi</th></tr></thead><tbody id="predlive"></tbody></table></div>
+ <h3>Geriye dönük karne</h3>
+ <p class="note" id="predretronote"></p>
+ <div class="scroll x"><table><thead><tr><th scope="col">Yöntem</th><th scope="col" class="num">Hedef</th><th scope="col" class="num">Ort. isabet</th><th scope="col" class="num">Beklenen</th><th scope="col" class="num">İkramiye kademesi (gözlenen / beklenen)</th><th scope="col" class="num">Holm p</th><th scope="col">Sonuç</th></tr></thead><tbody id="predretro"></tbody></table></div>
+ <h3>Kendi aralığınla tahmin üret</h3>
+ <form class="controls" id="mypredform" novalidate>
+  <label class="field">En küçük <input id="mylo" type="number" min="1" max="80" value="5" inputmode="numeric"></label>
+  <label class="field">En büyük <input id="myhi" type="number" min="1" max="80" value="41" inputmode="numeric"></label>
+  <label class="field">Yöntem <select id="mymethod"><option value="hepsi">Beş yöntemin hepsi</option></select></label>
+  <button class="btn" type="submit">Tahmin üret</button>
+ </form>
+ <p id="mypredstatus" class="status-line" aria-live="polite"></p>
+ <div id="mypredcols" class="predcols"></div>
+ <div class="actions"><button class="btn ghost" type="button" id="mypredsave" disabled>Kolonlarıma kaydet</button><button class="btn ghost" type="button" id="myretro" disabled>Bu aralığı geçmişte dene</button></div>
+ <div class="scroll x" id="myretrowrap" hidden><table><thead><tr><th scope="col">Yöntem</th><th scope="col" class="num">Hedef</th><th scope="col" class="num">Ort. isabet</th><th scope="col" class="num">İkramiye kademesi</th></tr></thead><tbody id="myretrorows"></tbody></table></div>
+ <h3>Kolonlarım (bu cihaz)</h3>
+ <p class="note">Kaydettiğin kolonlar yalnızca bu tarayıcıda saklanır; hedef çekilişin sonucu arşive girince otomatik değerlendirilir.</p>
+ <div class="scroll x"><table><thead><tr><th scope="col">Kayıt</th><th scope="col">Hedef çekiliş</th><th scope="col">Kolon</th><th scope="col">Sonuç</th><th scope="col"><span class="sr">İşlem</span></th></tr></thead><tbody id="mycolrows"></tbody></table></div>
+ <h3>Bir kolonu geçmiş çekilişlerde analiz et</h3>
+ <form class="controls" id="colform" novalidate>
+  <label class="field grow">Kolon (10 sayı) <input id="colnums" inputmode="numeric" autocomplete="off" placeholder="örn. 5 9 12 17 21 26 30 33 38 41"></label>
+  <label class="field">Dönem <select id="colwindow"><option value="50">Son 50 çekiliş</option><option value="100" selected>Son 100 çekiliş</option><option value="200">Son 200 çekiliş</option><option value="0">Tüm arşiv</option></select></label>
+  <button class="btn" type="submit">Analiz et</button>
+ </form>
+ <p id="colstatus" class="status-line" aria-live="polite"></p>
+ <div class="scroll x" id="colwrap" hidden><table><thead><tr><th scope="col" class="num">İsabet</th><th scope="col" class="num">Çekiliş</th><th scope="col" class="num">Gözlenen</th><th scope="col" class="num">Teorik</th></tr></thead><tbody id="colrows"></tbody></table></div>
 </section>
 
 <section class="card" id="analiz" aria-labelledby="h-analiz">
@@ -492,9 +538,10 @@ footer.site p{margin:0 0 8px}
 </section>
 </main>
 <footer class="site"><div class="wrap">
- <p>On Numara Araştırma Laboratuvarı bağımsız ve ticari olmayan bir istatistik projesidir; Milli Piyango veya oyun işletmecisiyle bağlantısı yoktur. Bahis, kupon satışı veya tahmin hizmeti sunmaz.</p>
+ <p>On Numara Araştırma Laboratuvarı bağımsız ve ticari olmayan bir istatistik projesidir; Milli Piyango veya oyun işletmecisiyle bağlantısı yoktur. Bahis veya kupon satışı yapmaz; tahmin kolonları kazanma garantisi vermez ve her kolonun başarısı açıkça kayıt altında tutulur.</p>
  <p>Şans oyunları 18 yaşından küçükler için yasaktır. Resmî sonuç ve ikramiye bilgisi için işletmecinin kendi kanallarını esas al.</p>
 </div></footer>
+<script src="predict.js" defer></script>
 <script src="app.js" defer></script>
 </body>
 </html>

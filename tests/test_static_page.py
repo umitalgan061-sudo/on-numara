@@ -29,8 +29,9 @@ class StaticPageTests(unittest.TestCase):
         with self.assertRaises(ValueError):self.build(self.html.replace('<!--local:end-->','',1))
         with self.assertRaises(ValueError):self.build(self.html.replace('<meta name="on-numara-token" content="__TOKEN__">',''))
 
-    def test_page_keeps_no_prediction_and_age_notice(self):
-        self.assertIn('tahmin yapmaz',self.html)
+    def test_page_keeps_no_guarantee_and_age_notice(self):
+        self.assertIn('kazanma garantisi yoktur',self.html)
+        self.assertIn('id="tahmin"',self.html)
         self.assertIn('18 yaşından küçükler',self.html)
         self.assertEqual(len(re.findall(r'<option value="[nd]\d+"|<option value="(?:year|prev|all)"',self.html)),25)
 

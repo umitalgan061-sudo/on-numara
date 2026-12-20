@@ -1,7 +1,7 @@
 """Archive coverage, reproducible descriptive research, evidence and release integrity."""
 import collections,datetime as dt,hashlib,json,math,statistics,random
 from pool_research import pool_probability
-VERSION='10.0.0'
+VERSION='10.1.0'
 VERIFIED={'OFFICIAL_VERIFIED','CROSS_VERIFIED'}
 def canonical_hash(obj):
     return hashlib.sha256(json.dumps(obj,sort_keys=True,ensure_ascii=False,separators=(',',':')).encode()).hexdigest()

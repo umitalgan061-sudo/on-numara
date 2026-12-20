@@ -14,7 +14,8 @@
 | Backtesting | `backtest_engine.py` | Actions, yerel |
 | Makine öğrenmesi | `ml_models.py` (kayıt, eğitim kapısı, saf Python lojistik regresyon) | Kapı açılınca yerel/Actions |
 | Araştırma hafızası | `unified_data.record_experiment` → `experiment_registry` (değiştirilemez SQLite tablosu), `research_memory` | Yerel kalıcı; Hosting'de yayın sürümünün kaydı |
-| Excel | `exporter.py` (59 sayfa) | Actions, yerel |
+| Tahmin merkezi | `prediction_engine.py`, `web/predict.js` (birebir aynı yöntemler), `scripts/update_predictions.py`, `data/predictions.json` (zincirleme SHA-256, yalnızca ekleme) | Actions (kayıt), tarayıcı (kendi kolonların) |
+| Excel | `exporter.py` (61 sayfa) | Actions, yerel |
 | API | `app.py` (yalnızca 127.0.0.1; anahtar, Host/Origin denetimi, hız sınırı) | Yerel |
 | Ön yüz | `index.html` + `web/app.js` | Hosting (statik) ve yerel |
 | Otomasyon | `.github/workflows/*` | GitHub Actions |
@@ -22,7 +23,8 @@
 
 ## Veri akışı
 1. Actions açık CSV'yi indirir (`audit_archive.py`), tarihsel kayıtları (`data/historical_observations.json`) ekler.
-2. `build_hosting.py` geçici SQLite'ta tüm motorları çalıştırır, `public/state.json` ve Excel'i üretir.
+2. `update_predictions.py` sıradaki Pazartesi/Cuma çekilişi için, kayıt saati (İstanbul 18:00) geçmediyse, beş yöntemin kolonlarını yalnızca önceki çekilişlerle seçip deftere ekler ve depoya işler.
+3. `build_hosting.py` geçici SQLite'ta tüm motorları çalıştırır, `public/state.json` ve Excel'i üretir.
 3. `verify_workbook.py`, `quality_gate.py`, `guard_release.py` geçmezse yayın yapılmaz; değişmeyen zamanlanmış anlık görüntü yayımlanmaz.
 4. Firebase yalnızca `projelerim-8fecd` projesindeki `on-numara` hedefine dağıtılır, ardından canlı dosyalar bayt bayt doğrulanır.
 
