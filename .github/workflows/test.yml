@@ -73,7 +73,8 @@ jobs:
               assert.ok(await page.locator('#exprows tr').count()>=1);
               assert.match(await page.locator('#testskv').innerText(),/Ki-kare/);
               assert.match(await page.locator('#health').innerText(),/doğrulanmış/);
-              // Custom period.
+              // Custom period: date fields stay hidden until the custom option is chosen.
+              assert.equal(await page.locator('#customfromwrap').isVisible(),false);
               await page.selectOption('#recentwindow','custom');
               await page.locator('#customfrom').waitFor({state:'visible'});
               // Combination engine.
