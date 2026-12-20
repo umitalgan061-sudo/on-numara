@@ -5,6 +5,8 @@ from engine import (ROOT, LOT, NOW, seed, import_csv, draws, frequencies, probab
 from archive_recovery import load_historical
 from research_integrity import (VERSION, VERIFIED, canonical_hash, coverage,
                                 analysis, model_gate, research_memory)
+import datetime as _dt
+import stats_engine, combination_engine, backtest_engine, ml_models
 
 def initialize(c, archive_csv=None, include_historical=True):
     """Idempotent bundled ingestion; never delete existing observations or experiments."""
@@ -57,10 +59,56 @@ def snapshot(c, archive=None, persist=False, include_logs=False):
     if persist:
         remember_dataset(c,info)
         research_memory(c,report)
+    stats=stats_engine.report(clean,'exploratory_unverified')
+    stats['verified_n']=len(verified)
+    walk=backtest_engine.run(clean,'exploratory_unverified',info['dataset_sha256'])
+    walk_verified=backtest_engine.run(verified,'verified',info['dataset_sha256']) if len(verified)>=31 else None
+    lab=ml_models.lab_state(rows)
+    if persist:
+        record_experiment(c,'stats',stats_engine.METHOD_VERSION,info['dataset_sha256'],{'scope':stats['scope']},
+                          {'n':stats['n'],'chi_square':stats['chi_square'],'anomalies':len(stats['anomalies']['flagged'])})
+        record_experiment(c,'walk_forward',backtest_engine.VERSION,info['dataset_sha256'],{'scope':walk['scope'],'configs':list(backtest_engine.CONFIGS)},
+                          {'n':walk['n'],'tests':walk['tests'],'beats_uniform':walk['beats_uniform'],'conclusion':walk['conclusion']})
     return {'draws':rows,'verified':len(verified),'freq':frequencies(clean),
             'prob':[probability(k) for k in range(11)],'backtest':backtest(verified),
             'pool':research_state(clean),'logs':[dict(r) for r in c.execute(
             'SELECT created,event,detail FROM logs ORDER BY id DESC LIMIT 15')] if include_logs else [],
             'snapshot':info['last'],'archive':archive or {'mode':'local_database','source':None,'sha256':None},
             'release_version':VERSION,'coverage':coverage(rows),'research':report,
-            'model_gate':model_gate(rows),'dataset_sha256':info['dataset_sha256'],'dataset':info}
+            'model_gate':model_gate(rows),'dataset_sha256':info['dataset_sha256'],'dataset':info,
+            'stats':stats,'combinations':combination_engine.all_systems(),'walk_forward':walk,
+            'walk_forward_verified':walk_verified,'ai_lab':lab,'quality':quality(rows),
+            'experiments':experiments(c),'generated_at':_dt.datetime.now(_dt.timezone.utc).replace(microsecond=0).isoformat()}
+
+def ensure_registry(c):
+    c.executescript('''CREATE TABLE IF NOT EXISTS experiment_registry(id TEXT PRIMARY KEY, kind TEXT NOT NULL, method_version TEXT NOT NULL,
+        data_sha256 TEXT NOT NULL, params TEXT NOT NULL, result TEXT NOT NULL, created TEXT NOT NULL);
+      CREATE TRIGGER IF NOT EXISTS experiment_registry_no_update BEFORE UPDATE ON experiment_registry BEGIN SELECT RAISE(ABORT,'immutable'); END;
+      CREATE TRIGGER IF NOT EXISTS experiment_registry_no_delete BEFORE DELETE ON experiment_registry BEGIN SELECT RAISE(ABORT,'immutable'); END;''')
+
+def record_experiment(c,kind,method_version,data_sha256,params,result):
+    """Append-only research memory: same data, method and parameters give the same id."""
+    ensure_registry(c)
+    eid=canonical_hash([kind,method_version,data_sha256,params])
+    c.execute('INSERT OR IGNORE INTO experiment_registry VALUES(?,?,?,?,?,?,?)',
+              (eid,kind,method_version,data_sha256,json.dumps(params,sort_keys=True),json.dumps(result,sort_keys=True,ensure_ascii=False),NOW()))
+    c.commit(); return eid
+
+def experiments(c,limit=50):
+    ensure_registry(c)
+    return [dict(id=r[0],kind=r[1],method_version=r[2],data_sha256=r[3],params=json.loads(r[4]),result=json.loads(r[5]),created=r[6])
+            for r in c.execute('SELECT id,kind,method_version,data_sha256,params,result,created FROM experiment_registry ORDER BY created DESC,id LIMIT ?',(limit,))]
+
+def quality(rows):
+    today=_dt.date.today(); valid=[r for r in rows if r['numbers']]
+    latest=max((r['day'] for r in valid),default=None)
+    year=str(today.year); have={r['day'] for r in rows}
+    cursor=_dt.date(today.year,1,1); missing=[]
+    while cursor<=today:
+        if cursor.weekday() in (0,4) and cursor.isoformat() not in have:missing.append(cursor.isoformat())
+        cursor+=_dt.timedelta(days=1)
+    bad=[r['day'] for r in valid if len(r['numbers'])!=22 or len(set(r['numbers']))!=22 or any(not 1<=x<=80 for x in r['numbers'])]
+    return {'latest_draw':latest,'days_since_latest':(today-_dt.date.fromisoformat(latest)).days if latest else None,
+            'structural_invalid':bad,'conflicted':[r['day'] for r in rows if r['status']=='CONFLICTED'],
+            'current_year':int(year),'current_year_nominal_missing':missing,
+            'notes':'Nominal Monday/Friday calendar; cancellations and holidays not verified.'}
