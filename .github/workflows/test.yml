@@ -64,9 +64,15 @@ jobs:
               const cardsVisible = await page.locator('#archivecards').isVisible();
               assert.equal(cardsVisible, vp.name==='mobile');
               // Theme toggle.
+              // Theme follows the system setting first, then toggles and is remembered.
+              const theme = () => page.evaluate(()=>document.documentElement.dataset.theme);
+              const before = await theme();
               await page.click('#theme');
-              assert.equal(await page.evaluate(()=>document.documentElement.dataset.theme),'light');
+              const after = await theme();
+              assert.notEqual(after, before);
+              assert.equal(await page.evaluate(()=>localStorage.getItem('on-numara-theme')), after);
               await page.click('#theme');
+              assert.equal(await theme(), before);
               // No sideways scrolling of the whole page.
               const overflow = await page.evaluate(()=>document.documentElement.scrollWidth-window.innerWidth);
               assert.ok(overflow<=1, vp.name+' page overflows horizontally by '+overflow+'px');
