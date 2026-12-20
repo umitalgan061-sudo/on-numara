@@ -1,4 +1,4 @@
-# On Numara — Araştırma Laboratuvarı v0.5.0
+# On Numara — Araştırma Laboratuvarı v0.6.0
 
 Yerel Python uygulaması. Bahis işlemi yok, kazanma avantajı iddiası yok. Çevrimdışı yerel başlangıçta 13 seed ve 21 tarihsel çekiliş (34 farklı tarih); geniş arşiv için CSV eşitlemesi gerekir. 0 bağımsız doğrulanmış kayıt (son yayın denetimi). Veri arşivi eksik. Derin öğrenme, kaynak keşfi, sürekli otomasyon henüz yok.
 
@@ -39,3 +39,10 @@ Historical recovery: 21 August–December 2002 draws from Lotobak's MPİ-derived
 
 ## Unified dataset v0.5
 Yerel başlangıçta tarihsel kayıtlar yüklenir. `python app.py --archive-csv archive-audit/source.csv --sync` ortak CSV içe aktarımını kullanır; aynı girdilerle Hosting ve yerel snapshot veri hash'i eşleşir. Yerel özel kayıtlar ve geçmiş deneyler korunur, bu nedenle kullanıcı veri tabanı canlı arşivden farklı olabilir. Veri sürümleri ve araştırma özeti yerel SQLite'ta saklanır. Sadece origin etiketleri doğrulama sayılmaz; kanıtlı onay altyapısı tamamlanana kadar kayıtlar doğrulanmamış kalır. Lotobil politika hataları JSON raporuna yazılır ve denetim başarısız olarak görünür; otomatik erişim zorlanmaz. 2003–2020 arşiv genişletme, resmi doğrulama, model eğitimi ve PWA henüz tamamlanmadı.
+
+## Web arayüzü v0.6
+Tek `index.html` hem yerel uygulamada (`data-mode="local"`) hem Firebase Hosting'de (`data-mode="static"`) çalışır. `scripts/build_hosting.py` yalnızca üç işaretçiyi işler: modu `static` yapar, `<!--local:start-->…<!--local:end-->` arasındaki yerel araçları çıkarır ve yerel anahtar etiketini siler; işaretçiler bozuksa derleme durur.
+
+Bölümler: son çekiliş ve özet, dönemsel analiz (80 sayılık sıklık haritası, sıralanabilir tablo, doğrulanmış kayıt yoksa ön kayıtlara tek tıkla geçiş), sonuç kontrolü (10 sayıyı bir çekilişle karşılaştırma ve arşivdeki eşleşme dağılımı), arşiv (yıl/durum/sayı filtresi, sayfalama, telefonda kart görünümü, Lotobak biçiminde CSV indirme), frekans grafiği, 5–41 havuzu, olasılık tablosu, okunur veri kalitesi ve model kapısı özetleri, yayın bilgisi. Açık/koyu tema, klavye ve ekran okuyucu desteği, çevrimdışı kullanım (`web/sw.js`, ağ öncelikli; çevrimdışıyken son kopya) ve ana ekrana eklenebilir uygulama bildirimi (`web/manifest.webmanifest`) vardır. CI, 360 px telefon ve 1280 px masaüstü görünümünü Chromium'da sınar ve ekran görüntülerini `browser-screenshots` artefaktı olarak saklar.
+
+Durum etiketleri Türkçe gösterilir: Tek kaynak, Doğrulama bekliyor, Çelişkili, Doğrulanmış. Arayüz tahmin, kupon önerisi veya bahis işlevi içermez.

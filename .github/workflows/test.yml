@@ -13,35 +13,77 @@ jobs:
       - run: pip install -r requirements.txt
       - run: python -m unittest discover -s tests -v
       - run: python scripts/build_hosting.py
-      - run: python -c "import json, pathlib, zipfile; p=pathlib.Path('public'); s=json.loads((p/'state.json').read_text()); assert len(s['draws'])>=13; assert 0<=s['verified']<=len(s['draws']); assert s['pool']['summary']['size']==37; assert zipfile.is_zipfile(p/'On_Numara_Master_Database.xlsx'); assert '__TOKEN__' not in (p/'index.html').read_text()"
+      - run: python -c "import json, pathlib, zipfile; p=pathlib.Path('public'); s=json.loads((p/'state.json').read_text()); assert len(s['draws'])>=13; assert 0<=s['verified']<=len(s['draws']); assert s['pool']['summary']['size']==37; assert zipfile.is_zipfile(p/'On_Numara_Master_Database.xlsx'); assert '__TOKEN__' not in (p/'index.html').read_text(); assert 'data-mode=\"static\"' in (p/'index.html').read_text(); assert all((p/f).exists() for f in ('sw.js','manifest.webmanifest','icon.svg'))"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
       - run: npm install --no-save playwright
       - run: npx playwright install --with-deps chromium
-      - run: |
+      - name: Browser checks (mobile and desktop)
+        run: |
           python -m http.server 8765 --directory public &
+          mkdir -p screenshots
           node --input-type=module <<'JS'
           import { chromium } from 'playwright';
           import assert from 'node:assert/strict';
           const browser = await chromium.launch();
           try {
-            const page = await browser.newPage({viewport:{width:390,height:844}});
-            const errors = [];
-            page.on('pageerror', e => errors.push(e.message));
-            await page.goto('http://localhost:8765/');
-            await page.locator('#recentrows tr').first().waitFor();
-            assert.equal(await page.locator('#recentrows tr').count(),80);
-            assert.equal(await page.locator('#recentwindow option').count(),25);
-            assert.equal(await page.locator('#recentscope').inputValue(),'verified');
-            await page.selectOption('#recentscope','exploratory');
-            await page.selectOption('#recentwindow','n3');
-            await page.click('#recentrun');
-            assert.match(await page.locator('#recentinfo').innerText(),/^3 kayıt/);
-            assert.equal(await page.locator('#latestballs .ball').count(),22);
-            assert.deepEqual(errors,[]);
+            for (const vp of [{width:360,height:780,name:'mobile'},{width:1280,height:900,name:'desktop'}]) {
+              const page = await browser.newPage({viewport:{width:vp.width,height:vp.height}});
+              const errors = [];
+              page.on('pageerror', e => errors.push(e.message));
+              page.on('console', m => { if (m.type()==='error') errors.push(m.text()); });
+              await page.goto('http://localhost:8765/');
+              await page.locator('#recentrows tr').first().waitFor();
+              assert.equal(await page.locator('#recentrows tr').count(),80);
+              assert.equal(await page.locator('#recentwindow option').count(),25);
+              assert.equal(await page.locator('#recentscope').inputValue(),'verified');
+              assert.equal(await page.locator('#yerel').count(),0);
+              assert.equal(await page.locator('#latestballs .ball').count(),22);
+              assert.match(await page.locator('#version').innerText(),/^v\d+\.\d+\.\d+$/);
+              // Empty verified scope offers exploratory analysis.
+              await page.locator('#recentempty').waitFor({state:'visible'});
+              await page.click('#useexploratory');
+              assert.equal(await page.locator('#recentscope').inputValue(),'exploratory');
+              await page.selectOption('#recentwindow','n3');
+              await page.click('#recentrun');
+              assert.match(await page.locator('#recentinfo').innerText(),/^3 kayıt/);
+              assert.equal(await page.locator('#heat button').count(),80);
+              // Result checker.
+              const latest = await page.locator('#latestballs .ball').allInnerTexts();
+              await page.fill('#checknums', latest.slice(0,10).join(' '));
+              await page.click('#checkform button[type=submit]');
+              assert.equal(await page.locator('#checkresult .big').innerText(),'10 / 10');
+              await page.fill('#checknums','1 2 3');
+              await page.click('#checkform button[type=submit]');
+              assert.match(await page.locator('#checkhelp').innerText(),/10 sayı/);
+              // Archive search and layout.
+              await page.fill('#archivequery', latest[0]);
+              await page.waitForTimeout(300);
+              assert.match(await page.locator('#archivecount').innerText(),/kayıt/);
+              const cardsVisible = await page.locator('#archivecards').isVisible();
+              assert.equal(cardsVisible, vp.name==='mobile');
+              // Theme toggle.
+              await page.click('#theme');
+              assert.equal(await page.evaluate(()=>document.documentElement.dataset.theme),'light');
+              await page.click('#theme');
+              // No sideways scrolling of the whole page.
+              const overflow = await page.evaluate(()=>document.documentElement.scrollWidth-window.innerWidth);
+              assert.ok(overflow<=1, vp.name+' page overflows horizontally by '+overflow+'px');
+              // Offline support registers on the static build.
+              const sw = await page.evaluate(()=>Promise.race([navigator.serviceWorker.ready.then(()=>true),new Promise(r=>setTimeout(()=>r(false),10000))]));
+              assert.equal(sw,true);
+              await page.screenshot({path:`screenshots/${vp.name}.png`,fullPage:true});
+              assert.deepEqual(errors,[]);
+              await page.close();
+            }
           } finally { await browser.close(); }
           JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: browser-screenshots
+          path: screenshots/
       - uses: actions/upload-artifact@v4
         with:
           name: firebase-hosting

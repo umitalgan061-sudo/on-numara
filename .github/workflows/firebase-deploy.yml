@@ -10,6 +10,8 @@ on:
       - 'firebase.json'
       - 'scripts/build_hosting.py'
       - 'index.html'
+      - 'web/**'
+      - 'app.py'
       - 'engine.py'
       - 'unified_data.py'
       - 'research_integrity.py'
@@ -105,7 +107,11 @@ jobs:
                   assert state['archive']['sha256']==expected['archive']['sha256']
                   assert state['pool']['summary']['version']=='5-41-v1'
                   with urllib.request.urlopen(f'https://{site}.web.app/',timeout=15) as r:
-                      assert 'ON NUMARA' in r.read().decode()
+                      page=r.read().decode()
+                      assert 'ON NUMARA' in page and 'data-mode="static"' in page and '__TOKEN__' not in page
+                  for asset in ('manifest.webmanifest','icon.svg','sw.js'):
+                      with urllib.request.urlopen(f'https://{site}.web.app/{asset}',timeout=15) as r:
+                          assert r.read()==pathlib.Path('public',asset).read_bytes()
                   with urllib.request.urlopen(f'https://{site}.web.app/On_Numara_Master_Database.xlsx',timeout=30) as r:
                       assert r.read()==pathlib.Path('public/On_Numara_Master_Database.xlsx').read_bytes()
                   assert state['dataset_sha256']==expected['dataset_sha256']

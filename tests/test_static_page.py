@@ -1,0 +1,44 @@
+import importlib.util, pathlib, re, sys, unittest
+ROOT=pathlib.Path(__file__).resolve().parents[1]
+
+def load_builder():
+    source=(ROOT/'scripts'/'build_hosting.py').read_text(encoding='utf8')
+    head=source.split('parser=argparse.ArgumentParser()',1)[0]
+    namespace={'__file__':str(ROOT/'scripts'/'build_hosting.py')}
+    exec(compile(head,'build_hosting_head','exec'),namespace)
+    return namespace['build_static_html']
+
+class StaticPageTests(unittest.TestCase):
+    def setUp(self):
+        self.html=(ROOT/'index.html').read_text(encoding='utf8')
+        self.build=load_builder()
+
+    def test_static_build_removes_local_tools_and_token(self):
+        out=self.build(self.html)
+        self.assertIn('data-mode="static"',out)
+        self.assertNotIn('data-mode="local"',out)
+        self.assertNotIn('__TOKEN__',out)
+        self.assertNotIn('local:start',out)
+        for local_id in ('id="yerel"','id="simrun"','id="exprun"','data-action="/api/sync"'):
+            self.assertNotIn(local_id,out)
+        for required in ('ON NUMARA','id="recentrows"','id="recentwindow"','id="recentscope"','id="latestballs"','id="checkform"','id="archivequery"'):
+            self.assertIn(required,out)
+
+    def test_static_build_fails_closed_on_broken_markers(self):
+        with self.assertRaises(ValueError):self.build(self.html.replace('data-mode="local"','data-mode="x"'))
+        with self.assertRaises(ValueError):self.build(self.html.replace('<!--local:end-->','',1))
+        with self.assertRaises(ValueError):self.build(self.html.replace('<meta name="on-numara-token" content="__TOKEN__">',''))
+
+    def test_page_keeps_no_prediction_and_age_notice(self):
+        self.assertIn('tahmin yapmaz',self.html)
+        self.assertIn('18 yaşından küçükler',self.html)
+        self.assertEqual(len(re.findall(r'<option value="[nd]\d+"|<option value="(?:year|prev|all)"',self.html)),25)
+
+    def test_pwa_assets_exist(self):
+        import json
+        manifest=json.loads((ROOT/'web'/'manifest.webmanifest').read_text(encoding='utf8'))
+        self.assertEqual(manifest['start_url'],'./')
+        self.assertIn('__BUILD__',(ROOT/'web'/'sw.js').read_text(encoding='utf8'))
+        self.assertTrue((ROOT/'web'/'icon.svg').read_text(encoding='utf8').startswith('<svg'))
+
+if __name__=='__main__':unittest.main()
