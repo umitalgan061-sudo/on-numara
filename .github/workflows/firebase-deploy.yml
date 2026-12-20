@@ -11,6 +11,11 @@ on:
       - 'scripts/build_hosting.py'
       - 'index.html'
       - 'web/**'
+      - 'scripts/quality_gate.py'
+      - 'ml_models.py'
+      - 'backtest_engine.py'
+      - 'combination_engine.py'
+      - 'stats_engine.py'
       - 'app.py'
       - 'engine.py'
       - 'unified_data.py'
@@ -55,6 +60,7 @@ jobs:
           path: public/
           retention-days: 7
       - run: python scripts/verify_workbook.py
+      - run: python scripts/quality_gate.py
       - name: Guard existing live archive
         id: guard
         run: python scripts/guard_release.py
@@ -109,7 +115,7 @@ jobs:
                   with urllib.request.urlopen(f'https://{site}.web.app/',timeout=15) as r:
                       page=r.read().decode()
                       assert 'ON NUMARA' in page and 'data-mode="static"' in page and '__TOKEN__' not in page
-                  for asset in ('manifest.webmanifest','icon.svg','sw.js'):
+                  for asset in ('manifest.webmanifest','icon.svg','sw.js','app.js','mc-worker.js'):
                       with urllib.request.urlopen(f'https://{site}.web.app/{asset}',timeout=15) as r:
                           assert r.read()==pathlib.Path('public',asset).read_bytes()
                   with urllib.request.urlopen(f'https://{site}.web.app/On_Numara_Master_Database.xlsx',timeout=30) as r:

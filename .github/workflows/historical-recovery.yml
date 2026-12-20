@@ -2,8 +2,8 @@ name: Historical recovery audit
 on:
   workflow_dispatch:
     inputs:
-      year:
-        description: Historical year (2002–2012)
+      years:
+        description: Historical years (2002–2012), comma separated or a range such as 2003-2012
         required: true
         default: '2002'
   push:
@@ -17,16 +17,36 @@ concurrency:
 jobs:
   recovery:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Recover year to review-only artifact
+      - name: Recover years to review-only artifact
         env:
-          RECOVERY_YEAR: ${{ inputs.year || '2002' }}
-        run: python archive_recovery.py --year "$RECOVERY_YEAR"
+          RECOVERY_YEARS: ${{ inputs.years || '2002' }}
+        run: |
+          python - <<'PY'
+          import os, re, subprocess, sys
+          spec=os.environ['RECOVERY_YEARS'].strip()
+          if not re.fullmatch(r'\d{4}(-\d{4})?(,\d{4}(-\d{4})?)*',spec): sys.exit('Invalid years input')
+          years=[]
+          for part in spec.split(','):
+              a,_,b=part.partition('-'); years+=range(int(a),int(b or a)+1)
+          if any(not 2002<=y<=2012 for y in years) or len(years)>11: sys.exit('Years must be within 2002–2012')
+          for y in sorted(set(years)):
+              subprocess.run([sys.executable,'archive_recovery.py','--year',str(y),'--output',f'archive-audit/historical/{y}'],check=False)
+          PY
+      - name: Print staged observations for review
+        if: always()
+        run: |
+          python - <<'PY'
+          import json, pathlib
+          for f in sorted(pathlib.Path('archive-audit/historical').glob('*/observations.json')):
+              for r in json.loads(f.read_text(encoding='utf8')):
+                  print('STAGED_OBSERVATION '+json.dumps(r,ensure_ascii=False,sort_keys=True))
+          PY
       - uses: actions/upload-artifact@v4
         if: always()
         with:

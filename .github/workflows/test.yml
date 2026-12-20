@@ -13,7 +13,9 @@ jobs:
       - run: pip install -r requirements.txt
       - run: python -m unittest discover -s tests -v
       - run: python scripts/build_hosting.py
-      - run: python -c "import json, pathlib, zipfile; p=pathlib.Path('public'); s=json.loads((p/'state.json').read_text()); assert len(s['draws'])>=13; assert 0<=s['verified']<=len(s['draws']); assert s['pool']['summary']['size']==37; assert zipfile.is_zipfile(p/'On_Numara_Master_Database.xlsx'); assert '__TOKEN__' not in (p/'index.html').read_text(); assert 'data-mode=\"static\"' in (p/'index.html').read_text(); assert all((p/f).exists() for f in ('sw.js','manifest.webmanifest','icon.svg'))"
+      - run: python scripts/quality_gate.py
+      - run: python scripts/verify_workbook.py
+      - run: python -c "import json, pathlib, zipfile; p=pathlib.Path('public'); s=json.loads((p/'state.json').read_text()); assert len(s['draws'])>=13; assert 0<=s['verified']<=len(s['draws']); assert s['pool']['summary']['size']==37; assert zipfile.is_zipfile(p/'On_Numara_Master_Database.xlsx'); assert '__TOKEN__' not in (p/'index.html').read_text(); assert 'data-mode=\"static\"' in (p/'index.html').read_text(); assert all((p/f).exists() for f in ('sw.js','manifest.webmanifest','icon.svg','app.js','mc-worker.js'))"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -32,11 +34,11 @@ jobs:
               const page = await browser.newPage({viewport:{width:vp.width,height:vp.height}});
               const errors = [];
               page.on('pageerror', e => errors.push(e.message));
-              page.on('console', m => { if (m.type()==='error') errors.push(m.text()); });
+              page.on('console', m => { if (m.type()==='error' || (m.type()==='warning' && m.text().includes('Bölüm'))) errors.push(m.text()); });
               await page.goto('http://localhost:8765/');
               await page.locator('#recentrows tr').first().waitFor();
               assert.equal(await page.locator('#recentrows tr').count(),80);
-              assert.equal(await page.locator('#recentwindow option').count(),25);
+              assert.equal(await page.locator('#recentwindow option').count(),26);
               assert.equal(await page.locator('#recentscope').inputValue(),'verified');
               assert.equal(await page.locator('#yerel').count(),0);
               assert.equal(await page.locator('#latestballs .ball').count(),22);
@@ -64,6 +66,33 @@ jobs:
               const cardsVisible = await page.locator('#archivecards').isVisible();
               assert.equal(cardsVisible, vp.name==='mobile');
               // Theme toggle.
+              // Research sections render from the snapshot.
+              assert.equal(await page.locator('#bayesrows tr').count(),80);
+              assert.ok(await page.locator('#airows tr').count()>=10);
+              assert.ok(await page.locator('#btrows tr').count()>=3);
+              assert.ok(await page.locator('#exprows tr').count()>=1);
+              assert.match(await page.locator('#testskv').innerText(),/Ki-kare/);
+              assert.match(await page.locator('#health').innerText(),/doğrulanmış/);
+              // Custom period.
+              await page.selectOption('#recentwindow','custom');
+              await page.locator('#customfrom').waitFor({state:'visible'});
+              // Combination engine.
+              await page.selectOption('#sysn','12');
+              assert.match(await page.locator('#sysmetrics').innerText(),/66/);
+              await page.fill('#sysnums','2 5 9 14 18 23 27 33 41 46 52 60');
+              await page.click('#sysform button[type=submit]');
+              assert.match(await page.locator('#syshelp').innerText(),/66 kolon/);
+              // Monte Carlo in a worker: run, finish, compare with theory; then cancel a long run.
+              await page.selectOption('#mctrials','100000');
+              await page.click('#mcrun');
+              await page.waitForFunction(()=>/tamamlandı/.test(document.getElementById('mcstatus').textContent),null,{timeout:60000});
+              assert.match(await page.locator('#prob tr').first().innerText(),/teoriyle uyumlu|aralık dışında/);
+              assert.equal(await page.locator('#mchistory tr').count(),1);
+              await page.selectOption('#mctrials','25000000');
+              await page.click('#mcrun');
+              await page.waitForTimeout(300);
+              await page.click('#mccancel');
+              assert.match(await page.locator('#mcstatus').innerText(),/durduruldu/);
               // Theme follows the system setting first, then toggles and is remembered.
               const theme = () => page.evaluate(()=>document.documentElement.dataset.theme);
               const before = await theme();

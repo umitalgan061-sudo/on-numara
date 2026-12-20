@@ -6,6 +6,8 @@ from exporter import export
 from unified_data import initialize, snapshot
 from research_integrity import VERSION
 
+CSP_META="default-src 'self'; script-src 'self'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; base-uri 'none'; object-src 'none'; form-action 'self'"
+
 def build_static_html(html):
     """Turn the local page into the read-only Hosting page without string surgery on content."""
     if html.count('data-mode="local"')!=1:raise ValueError('index.html mode marker missing')
@@ -16,6 +18,8 @@ def build_static_html(html):
     if removed!=starts or 'local:start' in html or 'local:end' in html:raise ValueError('Unbalanced local-only markers')
     html,tokens=re.subn(r'<meta name="on-numara-token"[^>]*>\n?','',html)
     if tokens!=1 or '__TOKEN__' in html:raise ValueError('Local token marker not removed')
+    if html.count('<meta charset="utf-8">')!=1:raise ValueError('Charset marker missing')
+    html=html.replace('<meta charset="utf-8">','<meta charset="utf-8">\n<meta http-equiv="Content-Security-Policy" content="'+CSP_META+'">')
     return html
 
 parser=argparse.ArgumentParser(); parser.add_argument('--archive-csv',type=pathlib.Path); args=parser.parse_args()
@@ -31,7 +35,7 @@ with tempfile.TemporaryDirectory() as tmp:
 html=build_static_html((ROOT/'index.html').read_text(encoding='utf8'))
 (out/'index.html').write_text(html,encoding='utf8')
 build_id=(VERSION+'-'+state['dataset_sha256'][:12]).replace('.','-')
-for name in ('manifest.webmanifest','icon.svg'):
+for name in ('manifest.webmanifest','icon.svg','app.js','mc-worker.js'):
     shutil.copyfile(ROOT/'web'/name,out/name)
 (out/'sw.js').write_text((ROOT/'web'/'sw.js').read_text(encoding='utf8').replace('__BUILD__',build_id),encoding='utf8')
 print(f'Hosting snapshot: {len(ds)} draws, {state["verified"]} verified; public/ ready')
