@@ -67,11 +67,15 @@ def sheet_data(c):
     return sheets
 
 def research_sheets(c,ds,clean,verified,cov):
-    import stats_engine, combination_engine, backtest_engine, ml_models
+    import stats_engine, combination_engine, backtest_engine, ml_models, prediction_engine
     from research_integrity import canonical_hash
     st=stats_engine.report(clean,'exploratory_unverified'); data_hash=canonical_hash(ds)
     walk=backtest_engine.run(clean,'exploratory_unverified',data_hash); combos=combination_engine.all_systems(); lab=ml_models.lab_state(ds)
     s=st['structure']; chi=st['chi_square']; ent=st['entropy']; an=st['anomalies']; co=st['co_occurrence']
+    pr=prediction_engine.state(clean); ST={'SCORED':'Değerlendirildi','PENDING':'Çekiliş bekleniyor','NO_RESULT':'Sonuç bulunamadı'}
+    pred_rows=[['Hedef çekiliş','Yöntem','Kolon (10 sayı)','Durum','İsabet','İkramiye kademesi','Kayıt zamanı','Eğitim son çekiliş','Kayıt kimliği']]+[[r['target_day'],prediction_engine.METHOD_NAMES[r['method']],' '.join(map(str,r['numbers'])),ST.get(r['status'],r['status']),r.get('hits'),('Evet' if r.get('prize_tier') else 'Hayır') if r.get('hits') is not None else None,r['created_at'],r['train_last_day'],r['id']] for r in pr['records']]
+    if len(pred_rows)==1:pred_rows.append(['Henüz kayıt yok',None,None,None,None,None,None,None,None])
+    retro_rows=[['Yöntem','Hedef','Ort. isabet','Beklenen','Holm p','İkramiye kademesi (gözlenen)','İkramiye kademesi (beklenen)']+[f'{k} isabet' for k in range(11)]]+[[m['name'],m['n'],m['mean_hits'],m['expected'],m['holm_p'],m['prize_hits'],m['prize_expected']]+m['distribution'] for m in pr['retrospective']['summary']]
     try:
         from unified_data import experiments
         exp=experiments(c)
@@ -93,6 +97,8 @@ def research_sheets(c,ds,clean,verified,cov):
       'Yapay_Zeka_Modelleri':[['Model','Aile','Kütüphane','Durum','Eğitim','Doğrulama','Test','Özellikler']]+[[m['name'],m['family'],m['library'] or 'Yok (saf Python)',m['status'],m['train'],m['validation'],m['final_test'],', '.join(m['features'])] for m in lab['models']],
       'Deney_Kayitlari':[['Kimlik','Tür','Yöntem','Veri hash','Parametreler','Sonuç','Tarih']]+[[e['id'],e['kind'],e['method_version'],e['data_sha256'],json.dumps(e['params'],ensure_ascii=False),json.dumps(e['result'],ensure_ascii=False)[:30000],e['created']] for e in exp],
       'Veri_Eksikleri_Yillik':[['Yıl','Bulunan','Nominal beklenen','Nominal eksik','Not']]+[[r['year'],r['found'],r['expected_nominal'],r['nominal_missing'],r['calendar_basis']] for r in cov],
+      'Tahmin_Kayitlari':pred_rows,
+      'Tahmin_Geriye_Donuk':retro_rows,
       'Bilimsel_Sinirlamalar':[['Konu','Açıklama'],['Tahmin','Adil çekilişte geçmiş sonuçlar gelecekteki sonuçları öngörmez.'],['Doğrulama','Kayıtların büyük çoğunluğu tek kaynaklıdır; resmî/bağımsız doğrulanmış kayıt sayısı: '+str(len(verified))],['Tamlık','2003–Temmuz 2020 arşivi eksik; nominal takvim iptal ve ertelemeleri bilmez.'],['Çoklu test','Çok sayıda karşılaştırma yapıldığından tekil düşük p değerleri rastlantı olabilir; Holm düzeltmesi uygulanır.'],['Model','Doğrulanmış veri 200 kaydın altında olduğu için model eğitilmez.'],['Sistem oyunları','Bir sistemin kolonları birbirine bağımlıdır; maliyet ve ikramiye tutarı varsayılmamıştır.']],
     }
 
@@ -118,5 +124,7 @@ def export(c,path):
 
 NOTES={'Tum_Cekilisler':'Durum sütunu: SINGLE_SOURCE tek kaynak, PENDING_VERIFICATION çoklu kaynak (bağımsız doğrulama değil), CONFLICTED çelişkili.',
        'Walk_Forward':'Her hedef çekilişte yalnızca daha önceki çekilişler kullanıldı. Brier farkı negatifse yöntem tekdüze referanstan iyi, pozitifse kötüdür.',
+       'Tahmin_Kayitlari':'Her kolon çekilişten önce, yalnızca önceki çekilişlerle seçildi ve zincirleme SHA-256 ile değiştirilemez biçimde kaydedildi. Adil çekilişte beklenen isabet 2,75’tir.',
+       'Tahmin_Geriye_Donuk':'Geriye dönük simülasyon: yöntemler son 200 çekilişe, her seferinde yalnızca önceki veriyle uygulandı. Canlı kayıt değildir.',
        'Sistem_Kombinasyonlari':'Kesin hipergeometrik hesap. Kolonlar bağımsız değildir. Maliyet ve ikramiye tutarı varsayılmadı.',
        'Bayes_Sayi_Analizi':'Önsel Beta dağılımı %27,5 merkezli, 20 gözlem ağırlığında.'}

@@ -10,6 +10,7 @@ Kaynak: yerel çalıştırma (20 Aralık 2026) ve GitHub Actions "Tests and host
 | Backtesting | `test_research_engines.py` | Gelecek sızıntısı yok, aynı tarih koruması, kesin tekdüze referans, adil veride başarı iddiası yok, tekrarlanabilir kimlik |
 | Yapay zekâ | `test_research_engines.py` | Doğrulanmış veri yokken eğitim yok, lojistik regresyon sentetik sinyali öğreniyor, geçmiş-yalnız özellikler |
 | Araştırma hafızası | `test_research_engines.py` | Deney kaydı güncellenemez ve silinemez |
+| Tahmin merkezi | `test_predictions.py` | Kolonların aralık içinde ve tekrarsız olması, hedef ve sonraki çekilişlerden sızıntı olmaması, dengeli bant dağılımı, kayıt saati, deftere tek sefer ekleme, değiştirme/silme tespiti, isabet hesabı, Python ve tarayıcı yöntemlerinin birebir aynı sonucu vermesi |
 | Yerel API güvenliği | `test_local_api.py` | Host/Origin denetimi, hız sınırı |
 | Statik sayfa | `test_static_page.py` | Yerel araçların ve anahtarın Hosting'den çıkarılması, bozuk işaretçide derlemenin durması, uyarı metinleri, PWA dosyaları |
 | Önceki testler | `test_engine.py`, `test_pool.py`, `test_integrity.py`, `test_unified_data.py`, `test_recovery.py`, `test_research_queue.py`, `test_source_evidence.py`, `test_hosting_build.py` | Veri bütünlüğü, arşiv gerileme koruması, 5–41 havuzu, Excel (59 sayfa), kuyruk, kaynak denetimi |
@@ -19,7 +20,7 @@ Kaynak: yerel çalıştırma (20 Aralık 2026) ve GitHub Actions "Tests and host
 - `quality_gate.py`: zorunlu alanlar, yinelenen/gelecek tarih yok, yapısal geçerlilik, çelişkili kayıtta sayı gösterilmemesi, doğrulanmış sayısı, olasılık toplamı, eğitim kapısı.
 
 ## Gerçek tarayıcı testleri (CI, Chromium)
-360 × 780 ve 1280 × 900 görünümlerde: 80 satırlık analiz tablosu, 26 dönem seçeneği, boş durum ve keşifsel geçiş, sonuç kontrolü (10/10 ve hatalı girdi), arşiv araması ve telefonda kart görünümü, istatistik/YZ/backtest/hafıza bölümlerinin çizilmesi, özel aralık, kombinasyon motoru (12 sayı → 66 kolon), Web Worker Monte Carlo (100 bin deneme tamamlanır, 25 milyonluk çalışma durdurulur), tema, yatay taşma olmaması, service worker kaydı, CSP altında konsol hatası olmaması. Ekran görüntüleri `browser-screenshots` artefaktında.
+360 × 780 ve 1280 × 900 görünümlerde: 80 satırlık analiz tablosu, 26 dönem seçeneği, boş durum ve keşifsel geçiş, sonuç kontrolü (10/10 ve hatalı girdi), arşiv araması ve telefonda kart görünümü, istatistik/YZ/backtest/hafıza bölümlerinin çizilmesi, özel aralık, kombinasyon motoru (12 sayı → 66 kolon), tahmin merkezi (5 kayıtlı/önizleme kolonu 5–41 içinde, 20–60 aralığıyla kolon üretme, cihazda kaydetme, aralığı geçmişte deneme, hatalı aralık uyarısı, kolon geçmiş analizi), Web Worker Monte Carlo (100 bin deneme tamamlanır, 25 milyonluk çalışma durdurulur), tema, yatay taşma olmaması, service worker kaydı, CSP altında konsol hatası olmaması. Ekran görüntüleri `browser-screenshots` artefaktında.
 
 ## Test edilemeyenler
 - Gerçek telefon cihazı ve iOS Safari.

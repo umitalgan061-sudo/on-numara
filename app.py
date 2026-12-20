@@ -4,7 +4,7 @@ from exporter import export
 from unified_data import initialize, snapshot
 import argparse, threading, secrets
 TOKEN=secrets.token_hex(24); LOCK=threading.Lock()
-STATIC={'/manifest.webmanifest':('manifest.webmanifest','application/manifest+json; charset=utf-8'),'/icon.svg':('icon.svg','image/svg+xml'),'/app.js':('app.js','text/javascript; charset=utf-8'),'/mc-worker.js':('mc-worker.js','text/javascript; charset=utf-8')}
+STATIC={'/manifest.webmanifest':('manifest.webmanifest','application/manifest+json; charset=utf-8'),'/icon.svg':('icon.svg','image/svg+xml'),'/app.js':('app.js','text/javascript; charset=utf-8'),'/mc-worker.js':('mc-worker.js','text/javascript; charset=utf-8'),'/predict.js':('predict.js','text/javascript; charset=utf-8')}
 PORT=8788
 LAST={}
 HEAVY={'/api/experiment':2.0,'/api/simulate':2.0,'/api/pool-simulate':2.0,'/api/import':2.0,'/api/backup':5.0}

@@ -21,7 +21,7 @@ class PoolTests(unittest.TestCase):
     self.assertLess(abs(sum(r['observed'] for r in a if r['k']>=10)-sum(pool_probability(k) for k in range(10,23))),.01)
  def test_full_archive_retained(self):
     with tempfile.TemporaryDirectory() as t:
-        c=connect(pathlib.Path(t)/'x.db');seed(c);self.assertEqual(len(draws(c)),13);self.assertTrue(any(n>41 for r in descriptive(c) for n in r['numbers']));s=summary(descriptive(c));self.assertEqual(s['observations'],12);self.assertEqual(len(alternative_pools(descriptive(c))),44);self.assertEqual(len(profiles(descriptive(c))),37);self.assertEqual(len(sheet_data(c)),59);c.close()
+        c=connect(pathlib.Path(t)/'x.db');seed(c);self.assertEqual(len(draws(c)),13);self.assertTrue(any(n>41 for r in descriptive(c) for n in r['numbers']));s=summary(descriptive(c));self.assertEqual(s['observations'],12);self.assertEqual(len(alternative_pools(descriptive(c))),44);self.assertEqual(len(profiles(descriptive(c))),37);self.assertEqual(len(sheet_data(c)),61);c.close()
  def test_database_rejects_invalid(self):
     with tempfile.TemporaryDirectory() as t:
         c=connect(pathlib.Path(t)/'x.db')

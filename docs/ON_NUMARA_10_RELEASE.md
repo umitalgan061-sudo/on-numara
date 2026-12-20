@@ -1,3 +1,15 @@
+# On Numara 10.1 — Sürüm notu
+
+Sürüm etiketi: 10.1.0. Yöntem sürümü: tahmin-v1.
+
+## 10.1'de eklenenler
+- Tahmin merkezi: 5–41 aralığından beş yöntemle (sıcak, eğilim, gecikme, dengeli karma, rastgele kontrol) 10 sayılık kolonlar.
+- Kolonlar her çekilişten önce (İstanbul 18:00'e kadar) `data/predictions.json` defterine yazılır; her kayıt bir öncekinin özetini taşır, değiştirilirse veya silinirse doğrulama durur.
+- Çekiliş sonrası her kolonun isabeti, ikramiye kademesi ve yöntemlerin canlı karnesi; son 200 çekilişte geriye dönük karne ve Holm düzeltmeli test.
+- Tarayıcıda istenen aralıkla kolon üretme, cihazda saklama, sonuç gelince otomatik değerlendirme, aralığı geçmişte deneme ve herhangi bir kolonu geçmiş çekilişlerde analiz etme.
+- Verinin Pazartesi ve Cuma akşamı iki kez ve her gece otomatik çekilmesi.
+- Excel 59 → 61 sayfa (Tahmin_Kayitlari, Tahmin_Geriye_Donuk).
+
 # On Numara 10.0 — Sürüm notu
 
 Sürüm etiketi: 10.0.0. Veri yeniden üretilebilir; yöntem sürümleri: stats-v1, combination-v1, walk-forward-v1, ai-lab-v1.
