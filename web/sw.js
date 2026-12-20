@@ -2,7 +2,7 @@
 const CACHE='on-numara-__BUILD__';
 const CORE=['./','index.html','app.js','mc-worker.js','state.json','manifest.webmanifest','icon.svg'];
 self.addEventListener('install',event=>{
-  event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(CORE)));
+  event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(CORE.map(u=>new Request(u,{cache:'reload'})))));
 });
 self.addEventListener('message',event=>{ if(event.data&&event.data.type==='SKIP_WAITING')self.skipWaiting(); });
 self.addEventListener('activate',event=>{
@@ -14,7 +14,8 @@ self.addEventListener('fetch',event=>{
   const url=new URL(req.url);
   if(url.origin!==self.location.origin)return;
   if(url.pathname.endsWith('.xlsx'))return;
-  event.respondWith(fetch(req).then(res=>{
+  const fresh=(req.mode==='navigate'||url.pathname.endsWith('.json'))?fetch(req,{cache:'no-cache'}):fetch(req);
+  event.respondWith(fresh.then(res=>{
     if(res.ok&&res.type==='basic'){const copy=res.clone();caches.open(CACHE).then(cache=>cache.put(req,copy));}
     return res;
   }).catch(()=>caches.match(req,{ignoreSearch:true}).then(hit=>hit||(req.mode==='navigate'?caches.match('index.html'):Response.error()))));
