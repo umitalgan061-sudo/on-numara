@@ -7,6 +7,7 @@ from research_integrity import (VERSION, VERIFIED, canonical_hash, coverage,
                                 analysis, model_gate, research_memory)
 import datetime as _dt
 import stats_engine, combination_engine, backtest_engine, ml_models
+_CACHE={}  # derived research results keyed by dataset hash; recomputed when data change
 
 def initialize(c, archive_csv=None, include_historical=True):
     """Idempotent bundled ingestion; never delete existing observations or experiments."""
@@ -59,10 +60,13 @@ def snapshot(c, archive=None, persist=False, include_logs=False):
     if persist:
         remember_dataset(c,info)
         research_memory(c,report)
-    stats=stats_engine.report(clean,'exploratory_unverified')
-    stats['verified_n']=len(verified)
-    walk=backtest_engine.run(clean,'exploratory_unverified',info['dataset_sha256'])
-    walk_verified=backtest_engine.run(verified,'verified',info['dataset_sha256']) if len(verified)>=31 else None
+    cached=_CACHE.get(info['dataset_sha256'])
+    if cached is None:
+        stats=stats_engine.report(clean,'exploratory_unverified'); stats['verified_n']=len(verified)
+        walk=backtest_engine.run(clean,'exploratory_unverified',info['dataset_sha256'])
+        walk_verified=backtest_engine.run(verified,'verified',info['dataset_sha256']) if len(verified)>=31 else None
+        _CACHE.clear(); _CACHE[info['dataset_sha256']]=cached=(stats,walk,walk_verified)
+    stats,walk,walk_verified=cached
     lab=ml_models.lab_state(rows)
     if persist:
         record_experiment(c,'stats',stats_engine.METHOD_VERSION,info['dataset_sha256'],{'scope':stats['scope']},
