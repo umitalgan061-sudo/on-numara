@@ -1,0 +1,140 @@
+{
+ "version": "tahmin-v1",
+ "records": [
+  {
+   "prev": "0000000000000000000000000000000000000000000000000000000000000000",
+   "created_at": "2026-12-20T19:29:55+03:00",
+   "target_day": "2026-12-21",
+   "method": "sicak",
+   "method_version": "tahmin-v1",
+   "pool": [
+    5,
+    41
+   ],
+   "numbers": [
+    16,
+    18,
+    20,
+    21,
+    27,
+    28,
+    31,
+    37,
+    38,
+    40
+   ],
+   "train_n": 1193,
+   "train_last_day": "2026-12-18",
+   "data_sha256": "1ee4e427a8520ac21c68f195778ff628f6ae69ea89b736703276cf167c798d59",
+   "id": "72b2a52bc235143203d36c5295a1a4f96b265d126bae7bd0f02777f3345446a0"
+  },
+  {
+   "prev": "72b2a52bc235143203d36c5295a1a4f96b265d126bae7bd0f02777f3345446a0",
+   "created_at": "2026-12-20T19:29:55+03:00",
+   "target_day": "2026-12-21",
+   "method": "egilim",
+   "method_version": "tahmin-v1",
+   "pool": [
+    5,
+    41
+   ],
+   "numbers": [
+    9,
+    10,
+    16,
+    17,
+    18,
+    20,
+    25,
+    28,
+    39,
+    40
+   ],
+   "train_n": 1193,
+   "train_last_day": "2026-12-18",
+   "data_sha256": "1ee4e427a8520ac21c68f195778ff628f6ae69ea89b736703276cf167c798d59",
+   "id": "028be972f10a6e751ea20b545bf4bf65a157ab4b490e74595e6879374a0f7b08"
+  },
+  {
+   "prev": "028be972f10a6e751ea20b545bf4bf65a157ab4b490e74595e6879374a0f7b08",
+   "created_at": "2026-12-20T19:29:55+03:00",
+   "target_day": "2026-12-21",
+   "method": "gecikme",
+   "method_version": "tahmin-v1",
+   "pool": [
+    5,
+    41
+   ],
+   "numbers": [
+    5,
+    8,
+    12,
+    21,
+    23,
+    24,
+    28,
+    31,
+    36,
+    37
+   ],
+   "train_n": 1193,
+   "train_last_day": "2026-12-18",
+   "data_sha256": "1ee4e427a8520ac21c68f195778ff628f6ae69ea89b736703276cf167c798d59",
+   "id": "0439942f21ea2b6285f0b2b5f204d3be203b4c641af33f319a7614cc3b82d291"
+  },
+  {
+   "prev": "0439942f21ea2b6285f0b2b5f204d3be203b4c641af33f319a7614cc3b82d291",
+   "created_at": "2026-12-20T19:29:55+03:00",
+   "target_day": "2026-12-21",
+   "method": "dengeli",
+   "method_version": "tahmin-v1",
+   "pool": [
+    5,
+    41
+   ],
+   "numbers": [
+    5,
+    7,
+    12,
+    16,
+    19,
+    21,
+    27,
+    28,
+    34,
+    35
+   ],
+   "train_n": 1193,
+   "train_last_day": "2026-12-18",
+   "data_sha256": "1ee4e427a8520ac21c68f195778ff628f6ae69ea89b736703276cf167c798d59",
+   "id": "7a4e766f1bcb48cfdf174e2b228eec14a4aed62ac25e97e381234e6fb3ffbadd"
+  },
+  {
+   "prev": "7a4e766f1bcb48cfdf174e2b228eec14a4aed62ac25e97e381234e6fb3ffbadd",
+   "created_at": "2026-12-20T19:29:55+03:00",
+   "target_day": "2026-12-21",
+   "method": "rastgele",
+   "method_version": "tahmin-v1",
+   "pool": [
+    5,
+    41
+   ],
+   "numbers": [
+    6,
+    7,
+    18,
+    22,
+    25,
+    27,
+    28,
+    33,
+    37,
+    41
+   ],
+   "train_n": 1193,
+   "train_last_day": "2026-12-18",
+   "data_sha256": "1ee4e427a8520ac21c68f195778ff628f6ae69ea89b736703276cf167c798d59",
+   "id": "ecd958fbce19462c7a45af03022975291fe3f2f1dec9992bbc19f74c8f68488a"
+  }
+ ]
+}
