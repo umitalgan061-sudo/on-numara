@@ -45,3 +45,21 @@ class UnifiedDataTests(unittest.TestCase):
                 with self.assertRaises(ValueError): initialize(c,p)
                 self.assertEqual(draws(c),[])
         finally: c.close()
+
+class TodayIsNotMissing(unittest.TestCase):
+    def test_todays_draw_day_is_not_counted_missing(self):
+        import datetime as _d
+        from unittest import mock
+        import unified_data, research_integrity
+        monday=_d.date(2026,12,21)
+        class Fake(_d.date):
+            @classmethod
+            def today(cls): return monday
+        rows=[{'day':'2026-12-18','numbers':list(range(1,23)),'status':'SINGLE_SOURCE'}]
+        with mock.patch.object(unified_data._dt,'date',Fake), mock.patch.object(research_integrity.dt,'date',Fake):
+            q=unified_data.quality(rows)
+            self.assertNotIn('2026-12-21',q['current_year_nominal_missing'])
+            self.assertIn('2026-12-14',q['current_year_nominal_missing'])
+            cov={r['year']:r for r in research_integrity.coverage(rows)}[2026]
+            self.assertEqual(cov['expected_nominal'],101)
+            self.assertEqual(cov['nominal_missing'],100)

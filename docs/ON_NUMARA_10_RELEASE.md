@@ -1,6 +1,6 @@
 # On Numara 10.3 — Sürüm notu
 
-Sürüm etiketi: 10.3.0. Yöntem sürümü değişmedi (tahmin-v1). Geliştirme promptu: `ON_NUMARA_10_3_PROMPT.md`.
+Sürüm etiketi: 10.3.1 (10.3.1: çekiliş günü sonuç gelmeden o günü eksik saymaz). Yöntem sürümü değişmedi (tahmin-v1). Geliştirme promptu: `ON_NUMARA_10_3_PROMPT.md`.
 
 ## 10.3'te eklenenler
 - Açık CSV düşükse kolonlar canlı sitedeki son arşiv kopyasıyla kaydedilir; yayın atlanır ve iş akışı hata verir.
