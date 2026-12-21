@@ -59,8 +59,13 @@ jobs:
               if (shown===10) assert.match(await page.locator('#predadaptive').innerText(),/Kendini güncelleyen/);
               assert.ok(await page.locator('#predcols .predcol .desc').count()>=5);
               assert.equal(await page.locator('#advtoggle').getAttribute('aria-pressed'),'false');
+              assert.equal(await page.locator('#advtoggle').getAttribute('aria-expanded'),'false');
+              assert.equal(await page.locator('#advtoggle').getAttribute('aria-controls'),'advanced-sections');
               await page.click('#advtoggle');
               assert.equal(await page.locator('#advtoggle').getAttribute('aria-pressed'),'true');
+              assert.equal(await page.locator('#advtoggle').getAttribute('aria-expanded'),'true');
+              assert.equal(await page.locator('a[href="#frekans"]').count(),1);
+              assert.equal(await page.locator('a[href="#istatistik"]').count(),1);
               assert.equal(await page.evaluate(()=>localStorage.getItem('on-numara-adv')),'1');
               await page.locator('#recentrows tr').first().waitFor();
               assert.equal(await page.locator('#recentrows tr').count(),80);
@@ -87,6 +92,9 @@ jobs:
               await page.fill('#checknums', latest.slice(0,10).join(' '));
               await page.click('#checkform button[type=submit]');
               assert.equal(await page.locator('#checkresult .big').innerText(),'10 / 10');
+              await page.fill('#checknums','1.5 2 3 4 5 6 7 8 9 10');
+              await page.click('#checkform button[type=submit]');
+              assert.match(await page.locator('#checkhelp').innerText(),/Ondalık değer/);
               await page.fill('#checknums','1 2 3');
               await page.click('#checkform button[type=submit]');
               assert.match(await page.locator('#checkhelp').innerText(),/10 sayı/);
@@ -149,6 +157,9 @@ jobs:
               assert.equal(await page.locator('#customfromwrap').isVisible(),false);
               await page.selectOption('#recentwindow','custom');
               await page.locator('#customfrom').waitFor({state:'visible'});
+              await page.fill('#customfrom','2026-12-20'); await page.fill('#customto','2026-12-01');
+              await page.locator('#customto').dispatchEvent('change');
+              assert.match(await page.locator('#recentinfo').innerText(),/başlangıç tarihi bitiş tarihinden sonra/i);
               // Combination engine.
               await page.selectOption('#sysn','12');
               assert.match(await page.locator('#sysmetrics').innerText(),/66/);
@@ -159,7 +170,7 @@ jobs:
               await page.selectOption('#mctrials','100000');
               await page.click('#mcrun');
               await page.waitForFunction(()=>/tamamlandı/.test(document.getElementById('mcstatus').textContent),null,{timeout:60000});
-              assert.match(await page.locator('#prob tr').first().innerText(),/teoriyle uyumlu|aralık dışında/);
+              assert.match(await page.locator('#prob tr').first().innerText(),/Wilson %95 aralığında|Wilson %95 aralığı dışında/);
               assert.equal(await page.locator('#mchistory tr').count(),1);
               await page.selectOption('#mctrials','25000000');
               await page.click('#mcrun');
@@ -188,9 +199,9 @@ jobs:
               // Offline support registers on the static build.
               const sw = await page.evaluate(()=>Promise.race([navigator.serviceWorker.ready.then(()=>true),new Promise(r=>setTimeout(()=>r(false),10000))]));
               assert.equal(sw,true);
-              // Accessibility: axe-core, WCAG 2.1 A/AA; serious and critical findings fail the build.
+              // Accessibility: axe-core WCAG 2.2 A/AA tags; serious and critical findings fail the build.
               await page.addScriptTag({url:'/__axe-test.js'});  // same-origin file so the page CSP allows it (test build only)
-              const axeResult = await page.evaluate(async () => await window.axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa']}}));
+              const axeResult = await page.evaluate(async () => await window.axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22a','wcag22aa']}}));
               const blocking = axeResult.violations.filter(v => v.impact==='serious' || v.impact==='critical');
               for (const v of blocking) console.log(vp.name, v.impact, v.id, v.help, v.nodes.slice(0,40).map(n => n.target.join(' ')+' :: '+(n.failureSummary||'').replace(/\s+/g,' ').slice(0,220)));
               assert.equal(blocking.length, 0, 'axe: '+blocking.map(v=>v.id).join(', '));
@@ -198,6 +209,36 @@ jobs:
               assert.deepEqual(errors,[]);
               await page.close();
             }
+            // Check reflow at all requested widths, including portrait mobile, tablet and landscape.
+            const responsive = await browser.newPage({viewport:{width:1280,height:900}});
+            await responsive.goto('http://localhost:8765/');
+            await responsive.locator('#latestballs .ball').first().waitFor();
+            for (const [width,height] of [[320,740],[375,812],[768,1024],[1024,768],[1440,900],[844,390]]) {
+              await responsive.setViewportSize({width,height});
+              const overflow = await responsive.evaluate(()=>Math.max(document.documentElement.scrollWidth,document.body.scrollWidth)-window.innerWidth);
+              assert.ok(overflow<=1, `horizontal overflow at ${width}px: ${overflow}px`);
+            }
+            await responsive.close();
+            // With JavaScript disabled, a visible explanation and working data links must remain.
+            const noJs = await browser.newPage({javaScriptEnabled:false});
+            await noJs.goto('http://localhost:8765/');
+            assert.equal(await noJs.locator('noscript > div').isVisible(),true);
+            assert.equal(await noJs.locator('noscript a[href="/api/state"]').count(),1);
+            assert.equal(await noJs.locator('noscript a[href="/excel"]').count(),1);
+            await noJs.close();
+            // Verify the network-first service worker can serve a last-known state snapshot offline.
+            const offline = await browser.newPage({viewport:{width:360,height:780}});
+            await offline.goto('http://localhost:8765/');
+            await offline.locator('#latestballs .ball').first().waitFor();
+            await offline.evaluate(()=>navigator.serviceWorker.ready.then(()=>true));
+            await offline.reload();
+            await offline.locator('#latestballs .ball').first().waitFor();
+            await offline.context().setOffline(true);
+            await offline.reload();
+            await offline.locator('#latestballs .ball').first().waitFor();
+            assert.equal(await offline.locator('#offlinebanner').evaluate(e=>e.classList.contains('show')),true);
+            await offline.context().setOffline(false);
+            await offline.close();
           } finally { await browser.close(); }
           JS
       - uses: actions/upload-artifact@v4

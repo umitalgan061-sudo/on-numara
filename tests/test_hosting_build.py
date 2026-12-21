@@ -17,4 +17,8 @@ class HostingBuildTests(unittest.TestCase):
         self.assertEqual(len(data['archive']['sha256']),64)
         self.assertEqual(data['pool']['summary']['size'],37)
         self.assertNotIn('__TOKEN__',(root/'public/index.html').read_text(encoding='utf8'))
+        self.assertTrue((root/'public/robots.txt').exists())
+        self.assertIn('Sitemap: https://on-numara.web.app/sitemap.xml',(root/'public/robots.txt').read_text(encoding='utf8'))
+        sitemap=(root/'public/sitemap.xml').read_text(encoding='utf8')
+        self.assertIn('https://on-numara.web.app/',sitemap)
 if __name__=='__main__':unittest.main()

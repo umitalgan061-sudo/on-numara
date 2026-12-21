@@ -1,4 +1,4 @@
-# On Numara — Araştırma Laboratuvarı 10.4
+# On Numara — Araştırma Laboratuvarı 10.6
 
 On Numara çekilişleri için otomatik güncellenen arşiv, 5–41 aralığında tahmin kolonları ve bunların kayıtlı karnesi, betimleyici istatistik, olasılık, Monte Carlo, kombinasyon ve walk-forward backtesting platformu. Bahis veya kupon işlemi yoktur; kazanma garantisi veya tahmin üstünlüğü iddia edilmez. Adil çekilişlerde geçmiş sonuçlar gelecekteki sonuçları öngörmez.
 
@@ -6,6 +6,8 @@ On Numara çekilişleri için otomatik güncellenen arşiv, 5–41 aralığında
 - Yerel uygulama (tam özellik): Windows'ta `BASLAT.bat`; diğerlerinde Python 3.10+, `pip install -r requirements.txt`, `python app.py` → http://127.0.0.1:8788/
 
 ## Gerçek durum (21 Aralık 2026)
+
+10.6 denetim dalı; sayısal giriş doğrulaması, Excel uyumlu CSV ayraçları/atıf bilgisi, eski ve yeni JSON/Excel rotaları, çevrimdışı önbellek bildirimi, açıklayıcı Monte Carlo metinleri ve WCAG 2.2 tarayıcı kapısını güçlendirir.
 | Alan | Durum |
 |---|---|
 | Arşiv | 2002 (21), 2003–Kasım 2012 (517, yeni kurtarıldı), Ağustos 2020 sonrası açık CSV. Aralık 2012–Temmuz 2020 eksik. |
@@ -19,7 +21,7 @@ On Numara çekilişleri için otomatik güncellenen arşiv, 5–41 aralığında
 | Tahmin merkezi | Her çekilişten önce 10 yöntemle (biri son 30 çekilişte en iyi yöntemi izleyen, kendini güncelleyen yöntem) 5–41 aralığından 10 kolon; otomatik düz Türkçe çekiliş raporu; sade görünüm ve "Gelişmiş analizler" düğmesi; `data/predictions.json` içinde zincirleme SHA-256 ile değiştirilemez kayıt; çekiliş sonrası isabet analizi, canlı karne ve son 200 çekilişlik geriye dönük karne. Tarayıcıda istenen aralıkla kolon üretme, cihazda kaydetme ve herhangi bir kolonu geçmişte analiz etme. |
 | Canlı veri | GitHub Actions açık CSV'yi (3 denemeyle) her gece, Pazartesi/Cuma öğlen (kolon kaydı güvenlik turu) ve akşam iki kez çeker, tahmin kaydını günceller ve yayınlar. Defterin yalnızca sona eklendiği her PR, push ve yayında denetlenir. |
 | Yedek kayıt | Açık CSV'ye ulaşılamazsa kolonlar canlı sitedeki son arşiv kopyasıyla yine çekilişten önce kaydedilir; yayın yapılmaz, iş akışı hata verir. Kaydedilemeyen çekilişler sitede listelenir. |
-| Erişilebilirlik | CI'daki gerçek tarayıcı testinde axe-core (WCAG 2.1 A/AA) telefon ve masaüstünde çalışır; ciddi ve kritik bulgu yayını durdurur. |
+| Erişilebilirlik | CI'daki Chromium tarayıcı testinde axe-core WCAG 2.2 A/AA etiketleriyle masaüstü, telefon ve ek yeniden akış genişliklerinde çalışır; ciddi ve kritik bulgu yayını durdurur. |
 | Excel | 61 sayfa; filtre, sabit başlık, açıklama, grafik, rapor bilgisi. |
 | PWA | Ana ekrana ekleme, çevrimdışı arşiv ve analiz, güncelleme bildirimi. |
 

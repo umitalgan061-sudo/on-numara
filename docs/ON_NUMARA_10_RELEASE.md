@@ -1,3 +1,7 @@
+# On Numara 10.6 — Sürüm notu (A'dan Z'ye denetim)
+
+Sürüm etiketi: 10.6.0. İstemci girişleri tam sayı olarak doğrulanır; CSV dışa aktarımları UTF-8 BOM, noktalı virgül, CRLF ve formül enjeksiyonu kaçışı kullanır; tam arşiv dışa aktarımı çelişkili/boş kayıtları korur. JSON/Excel için kalıcı Hosting rotaları ve doğru MIME/indirme başlıkları tanımlanır. Çevrimdışı SW yedek yanıtı açıkça işaretlenir. Gelişmiş analiz düğmesi `aria-expanded` ve `aria-controls` ile eşlenir; istatistiksel seçim yanlılığı, nadir Monte Carlo olayı ve sorumlu oyun uyarıları netleştirilir. robots.txt, sitemap, canonical ve paylaşım meta etiketleri eklenir.
+
 # On Numara 10.5 — Sürüm notu (A'dan Z'ye denetim)
 
 Sürüm etiketi: 10.5.0. Canlı site 21 Aralık 2026'da telefon ve masaüstü genişliğinde bölüm bölüm denendi.
