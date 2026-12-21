@@ -219,6 +219,17 @@ def verify_chain(ledger):
         prev = rec['id']
     return True
 
+def check_append_only(old, new):
+    """Every record of the earlier ledger must stay, byte for byte and in order, at the start of the new one."""
+    verify_chain(new)
+    before, after = old.get('records', []), new.get('records', [])
+    if len(after) < len(before):
+        raise ValueError(f'Prediction ledger lost records ({len(before)} -> {len(after)})')
+    for i, rec in enumerate(before):
+        if _canon(after[i]) != _canon(rec):
+            raise ValueError(f"Prediction ledger record changed: {rec.get('target_day')} {rec.get('method')}")
+    return len(after) - len(before)
+
 def next_target(rows, now):
     """First Monday/Friday with no result whose 18:00 Istanbul cutoff is still ahead."""
     have = {r['day'] for r in clean(rows)}; last = max(have) if have else '0000-00-00'

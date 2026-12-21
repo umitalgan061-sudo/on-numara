@@ -2,9 +2,11 @@ name: Deploy On Numara to Firebase Hosting
 on:
   workflow_dispatch:
   schedule:
-    - cron: '45 1 * * *'      # nightly refresh (04:45 Istanbul)
-    - cron: '30 19 * * 1,5'   # Monday and Friday evening after the draw (22:30 Istanbul)
-    - cron: '0 21 * * 1,5'    # second evening pass in case the source publishes late (00:00 Istanbul)
+    # Off the hour and half hour: GitHub delays or drops scheduled runs that start at :00/:30.
+    - cron: '17 1 * * *'      # nightly refresh (04:17 Istanbul)
+    - cron: '17 9 * * 1,5'    # draw-day safety pass: records columns well before the 18:00 Istanbul cutoff (12:17)
+    - cron: '37 19 * * 1,5'   # Monday and Friday evening after the draw (22:37 Istanbul)
+    - cron: '7 21 * * 1,5'    # second evening pass in case the source publishes late (00:07 Istanbul)
   push:
     branches: [main]
     paths:
@@ -30,6 +32,7 @@ on:
       - 'pool_research.py'
       - 'prediction_engine.py'
       - 'scripts/update_predictions.py'
+      - 'scripts/check_ledger.py'
       - 'scripts/audit_archive.py'
       - 'exporter.py'
       - 'data/seed.json'
@@ -67,7 +70,7 @@ jobs:
             git add data/predictions.json
             git commit -m 'Record prediction columns for the next draw'
             git pull --rebase origin main
-            python -c "import prediction_engine as p, json; p.verify_chain(json.load(open('data/predictions.json')))"
+            python scripts/check_ledger.py --base origin/main
             git push origin HEAD:main
           fi
       - name: Build expanded Hosting snapshot

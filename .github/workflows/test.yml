@@ -12,6 +12,15 @@ jobs:
           python-version: '3.12'
       - run: pip install -r requirements.txt
       - run: python -m unittest discover -s tests -v
+      - name: Prediction ledger is append-only
+        env:
+          BASE_REF: ${{ github.base_ref }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          args=""
+          if [ -n "$BASE_REF" ] && git fetch --depth=1 origin "+refs/heads/$BASE_REF:refs/ledger-base/pr"; then args="$args --base refs/ledger-base/pr"; fi
+          if [ -n "$BEFORE" ] && [ "$BEFORE" != "0000000000000000000000000000000000000000" ] && git fetch --depth=1 origin "+$BEFORE:refs/ledger-base/before"; then args="$args --base refs/ledger-base/before"; fi
+          python scripts/check_ledger.py $args
       - run: python scripts/build_hosting.py
       - run: python scripts/quality_gate.py
       - run: python scripts/verify_workbook.py
@@ -39,12 +48,17 @@ jobs:
               await page.locator('#recentrows tr').first().waitFor();
               assert.equal(await page.locator('#recentrows tr').count(),80);
               assert.equal(await page.locator('#recentwindow option').count(),26);
-              assert.equal(await page.locator('#recentscope').inputValue(),'verified');
+              // With no verified draws the laboratory opens on exploratory records and says so.
+              assert.equal(await page.locator('#recentscope').inputValue(),'exploratory');
+              assert.equal(await page.locator('#recentauto').isVisible(),true);
+              assert.match(await page.locator('#recentinfo').innerText(),/^[1-9]\d* kayıt/);
               assert.equal(await page.locator('#yerel').count(),0);
               assert.equal(await page.locator('#latestballs .ball').count(),22);
               assert.match(await page.locator('#version').innerText(),/^v\d+\.\d+\.\d+$/);
               // Empty verified scope offers exploratory analysis.
+              await page.selectOption('#recentscope','verified');
               await page.locator('#recentempty').waitFor({state:'visible'});
+              assert.equal(await page.locator('#recentauto').isVisible(),false);
               await page.click('#useexploratory');
               assert.equal(await page.locator('#recentscope').inputValue(),'exploratory');
               await page.selectOption('#recentwindow','n3');
@@ -71,6 +85,18 @@ jobs:
                 const nums = (await page.locator('#predcols .predcol').nth(i).locator('.ball').allInnerTexts()).map(Number);
                 assert.equal(nums.length,10); assert.equal(new Set(nums).size,10); assert.ok(nums.every(n=>n>=5&&n<=41));
               }
+              // Copy, shared numbers, latest scored block, overview summary, accessible column labels.
+              assert.equal(await page.locator('#predcols .copybtn').count(),5);
+              assert.match(await page.locator('#predcols .balls').first().getAttribute('aria-label'),/^Kolon: /);
+              await page.context().grantPermissions(['clipboard-read','clipboard-write'],{origin:'http://localhost:8765'});
+              const firstCol = (await page.locator('#predcols .predcol').first().locator('.ball').allInnerTexts()).join(' ');
+              await page.locator('#predcols .copybtn').first().click();
+              await page.waitForFunction(()=>document.getElementById('copystatus').textContent.length>0);
+              assert.ok((await page.locator('#copystatus').textContent()).includes(firstCol));
+              assert.equal(await page.locator('#predconsensuswrap').isVisible(),true);
+              assert.ok(await page.locator('#predconsensus > span').count()>=1);
+              assert.match(await page.locator('#predlastnote').innerText(),/Henüz sonucu gelmiş|çekilişi: yöntemler/);
+              assert.match(await page.locator('#predsummary').innerText(),/Tahmin merkezinde/);
               assert.equal(await page.locator('#predretro tr').count(),5);
               assert.equal(await page.locator('#predlive tr').count(),5);
               await page.fill('#mylo','20'); await page.fill('#myhi','60');
@@ -128,6 +154,13 @@ jobs:
               assert.equal(await page.evaluate(()=>localStorage.getItem('on-numara-theme')), after);
               await page.click('#theme');
               assert.equal(await theme(), before);
+              // Back-to-top appears after scrolling and returns to the top.
+              await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
+              await page.waitForFunction(()=>document.getElementById('totop').hidden);
+              await page.evaluate(()=>window.scrollTo({top:document.body.scrollHeight,behavior:'instant'}));
+              await page.locator('#totop').waitFor({state:'visible'});
+              await page.click('#totop');
+              await page.waitForFunction(()=>window.scrollY<50,null,{timeout:5000});
               // No sideways scrolling of the whole page.
               const overflow = await page.evaluate(()=>document.documentElement.scrollWidth-window.innerWidth);
               assert.ok(overflow<=1, vp.name+' page overflows horizontally by '+overflow+'px');

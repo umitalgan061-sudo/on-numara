@@ -35,6 +35,14 @@ class StaticPageTests(unittest.TestCase):
         self.assertIn('18 yaşından küçükler',self.html)
         self.assertEqual(len(re.findall(r'<option value="[nd]\d+"|<option value="(?:year|prev|all)"',self.html)),25)
 
+    def test_v10_2_page_elements(self):
+        out=self.build(self.html)
+        for required in ('id="totop"','id="copystatus"','id="predconsensus"','id="predlast"','id="predsummary"','id="recentauto"','property="og:title"'):
+            self.assertIn(required,out)
+        self.assertNotIn('Tahmin veya kazanma garantisi sunmaz',self.html)
+        self.assertIn('Kazanma garantisi sunmaz',self.html)
+        self.assertIn('olasılığını artırmaz',self.html)
+
     def test_pwa_assets_exist(self):
         import json
         manifest=json.loads((ROOT/'web'/'manifest.webmanifest').read_text(encoding='utf8'))
