@@ -8,6 +8,10 @@
 <meta property="og:title" content="On Numara | Çekiliş Arşivi ve İstatistik Laboratuvarı">
 <meta property="og:description" content="On Numara arşivi, istatistikler ve kayıtlı tahmin kolonlarının dürüst karnesi. Kazanma garantisi yoktur.">
 <meta property="og:locale" content="tr_TR">
+<meta property="og:url" content="https://on-numara.web.app/">
+<meta name="twitter:card" content="summary">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<link rel="canonical" href="https://on-numara.web.app/">
 <meta name="theme-color" content="#0b1422">
 <meta name="color-scheme" content="dark light">
 <meta name="on-numara-token" content="__TOKEN__">
@@ -209,8 +213,10 @@ footer.site p{margin:0 0 8px}
   <li><a href="#kontrol">Sonuç Kontrolü</a></li>
   <li><a href="#arsiv">Arşiv</a></li>
   <li><a href="#yardim">Nasıl Kullanılır?</a></li>
-  <li><button type="button" class="advbtn" id="advtoggle" aria-pressed="false">Gelişmiş analizler</button></li>
+  <li><button type="button" class="advbtn" id="advtoggle" aria-pressed="false" aria-expanded="false" aria-controls="advanced-sections">Gelişmiş analizler</button></li>
   <li class="adv"><a href="#analiz">İstatistik Laboratuvarı</a></li>
+  <li class="adv"><a href="#frekans">Sayı frekansları</a></li>
+  <li class="adv"><a href="#istatistik">Dağılım ve testler</a></li>
   <li class="adv"><a href="#havuz">5–41 Araştırma Merkezi</a></li>
   <li class="adv"><a href="#yz">Yapay Zekâ Laboratuvarı</a></li>
   <li class="adv"><a href="#olasilik">Monte Carlo</a></li>
@@ -225,6 +231,7 @@ footer.site p{margin:0 0 8px}
  </ul>
 </nav>
 <main id="icerik" class="wrap" tabindex="-1">
+<noscript><div class="banner info" style="display:block" role="alert">Bu sayfanın arşiv, istatistik ve etkileşimli analizlerini yüklemek için JavaScript gerekir. JavaScript kapalıyken verileri <a href="/api/state" download="on-numara-state.json">JSON</a> veya <a href="/excel" download="On_Numara_Master_Database.xlsx">Excel</a> olarak indirebilirsin.</div></noscript>
 <details class="notice" open>
  <summary>Tahmin kolonları istatistiksel deneydir; kazanma garantisi yoktur, kupon veya bahis hizmeti verilmez.</summary>
  <p>Adil çekilişlerde geçmiş sayılar gelecekteki sonuçları öngörmez. Buradaki tablolar betimleyici istatistiktir; kazanma garantisi veya satın alma önerisi değildir. Arşiv henüz tam değildir ve kayıtların çoğu tek kaynaklı ön kayıttır, resmî teyit sayılmaz. <span class="static-note">Bu web sürümü arşivi her Pazartesi ve Cuma çekilişinden sonra ve her gece otomatik günceller; elle içe aktarma ve yedekleme yerel uygulamada çalışır.</span> Şans oyunları 18 yaşından küçükler için yasaktır.</p>
@@ -284,8 +291,8 @@ footer.site p{margin:0 0 8px}
  <div class="actions adv"><button class="btn ghost" type="button" id="predcsv">Kayıtları CSV indir</button></div>
  <div class="scroll x"><table><thead><tr><th scope="col">Hedef çekiliş</th><th scope="col">Yöntem</th><th scope="col">Kolon</th><th scope="col" class="num">İsabet</th><th scope="col">Durum</th></tr></thead><tbody id="predrows"></tbody></table></div>
  <h3>Yöntemlerin canlı karnesi</h3>
- <p class="note">Yalnızca çekilişten önce kaydedilmiş kolonlar sayılır. "Ortalama tutan", bir kolonun 10 sayısından ortalama kaçının çekilişte çıktığıdır; rastgele seçilmiş bir kolonda beklenen 2,75'tir.</p>
- <div class="scroll x"><table><thead><tr><th scope="col">Yöntem</th><th scope="col" class="num">Çekiliş</th><th scope="col" class="num">Ortalama tutan</th><th scope="col" class="num">Beklenen</th><th scope="col" class="num">İkramiye alan sonuç</th><th scope="col" class="num">En iyi</th></tr></thead><tbody id="predlive"></tbody></table></div>
+ <p class="note">Yalnızca çekilişten önce kaydedilmiş kolonlar sayılır. "Ortalama tutan", bir kolonun 10 sayısından ortalama kaçının çekilişte çıktığıdır; rastgele seçilmiş bir kolonda beklenen 2,75'tir. En yüksek tekil isabet yalnızca gözlenen maksimumdur; yöntem üstünlüğü kanıtı değildir.</p>
+ <div class="scroll x"><table><thead><tr><th scope="col">Yöntem</th><th scope="col" class="num">Çekiliş</th><th scope="col" class="num">Ortalama tutan</th><th scope="col" class="num">Beklenen</th><th scope="col" class="num">İkramiye alan sonuç</th><th scope="col" class="num">En yüksek tekil isabet</th></tr></thead><tbody id="predlive"></tbody></table></div>
  <h3>Son 200 çekilişte deneme (geriye dönük test)</h3>
  <p class="note" id="predretronote"></p>
  <div class="scroll x"><table><thead><tr><th scope="col">Yöntem</th><th scope="col" class="num">Denenen</th><th scope="col" class="num">Ortalama tutan</th><th scope="col" class="num">Beklenen</th><th scope="col" class="num">İkramiye alan sonuç (gözlenen / beklenen)</th><th scope="col" class="num adv">Holm p</th><th scope="col">Sonuç</th></tr></thead><tbody id="predretro"></tbody></table></div>
@@ -316,6 +323,7 @@ footer.site p{margin:0 0 8px}
  </div>
 </section>
 
+<div id="advanced-sections">
 <section class="card adv" id="analiz" aria-labelledby="h-analiz">
  <h2 id="h-analiz">İstatistik laboratuvarı: dönemsel analiz</h2>
  <p class="lead">Seçilen dönemde her sayının kaç çekilişte görüldüğü, gözlenen oranı ve Wilson %95 güven aralığı. Teorik tek sayı görülme oranı %27,5'tir.</p>
@@ -444,7 +452,7 @@ footer.site p{margin:0 0 8px}
 
 <section class="card adv" id="olasilik" aria-labelledby="h-olasilik">
  <h2 id="h-olasilik">Olasılık ve Monte Carlo</h2>
- <p class="lead">10 sayılık bir kolonun 22 sayılık çekilişte tam k sayı tutturma olasılığı (hipergeometrik dağılım).</p>
+ <p class="lead">10 sayılık bir kolonun 22 sayılık çekilişte tam k sayı tutturma olasılığı (hipergeometrik dağılım). 10/10 olasılığı yaklaşık 1 / 2,55 milyon olduğundan 100 bin–25 milyon denemede hiç gözlenmemesi olağandır. Wilson aralığına bakmak tek başına genel bir uygunluk testi değildir.</p>
  <form class="controls" id="mcform" novalidate>
   <label class="field">Deneme sayısı <select id="mctrials"><option value="100000">100 bin</option><option value="1000000" selected>1 milyon</option><option value="10000000">10 milyon</option><option value="25000000">25 milyon</option></select></label>
   <label class="field">Tohum <input id="mcseed" value="20261220" inputmode="numeric" autocomplete="off"></label>
@@ -534,6 +542,7 @@ footer.site p{margin:0 0 8px}
  <div class="actions"><button class="btn ghost" type="button" id="checkupdate">Güncellemeleri denetle</button></div>
  <p id="updatestatus" class="status-line" aria-live="polite"></p>
 </section>
+</div>
 
 <!--local:start-->
 <section class="card local-only" id="yerel" aria-labelledby="h-yerel">
@@ -565,7 +574,7 @@ footer.site p{margin:0 0 8px}
  <h2 id="h-yardim">Nasıl kullanılır?</h2>
  <ol class="report">
   <li><b>10 Kolon</b> bölümünde sıradaki çekiliş için hazırlanmış 10 kolonu gör. Beğendiğin kolonu "Kopyala" ile al.</li>
-  <li>Çekilişten sonra <b>Çekiliş Raporu</b> her kolonun kaç sayı tutturduğunu ve hangi yöntemin öne çıktığını anlatır.</li>
+  <li>Çekilişten sonra <b>Çekiliş Raporu</b> her kolonun kaç sayı tutturduğunu ve her yöntemin gözlenen performansını ve belirsizliğini açıklar.</li>
   <li>Kendi kolonunu <b>Sonuç Kontrolü</b> bölümünde herhangi bir çekilişle karşılaştırabilirsin.</li>
   <li>Kendi sayı aralığınla kolon üretmek için 10 Kolon bölümündeki "Kendi aralığınla tahmin üret" formunu kullan; kaydettiklerin yalnızca bu cihazda tutulur.</li>
  </ol>
@@ -575,7 +584,7 @@ footer.site p{margin:0 0 8px}
   <dt>Tutan sayı</dt><dd>Kolondaki 10 sayıdan kaçının çekilişteki 22 sayı arasında çıktığı.</dd>
   <dt>Beklenen 2,75</dt><dd>80 sayıdan 22'si çekildiği için rastgele seçilmiş 10 sayıdan ortalama 2,75'i tutar. Bir yöntem uzun süre bunun belirgin biçimde üstünde kalmıyorsa şanstan farkı yoktur.</dd>
   <dt>İkramiye alan sonuç</dt><dd>On Numara'da 10, 9, 8, 7, 6 ve hiç tutmayan (0) kolon ikramiye alır. Rastgele bir kolon için bu olasılık yaklaşık %5,5'tir.</dd>
-  <dt>Kendini güncelleyen yöntem</dt><dd>Her çekilişten önce diğer 9 yöntemi son 30 çekilişte sınar ve en çok tutturanın kolonunu kullanır. Böylece site her çekilişten sonra seçimini kendisi yeniler. Bu, kazanma şansını artırdığı anlamına gelmez; yalnızca son dönemde en iyi gideni izler.</dd>
+  <dt>Kendini güncelleyen yöntem</dt><dd>Her çekilişten önce diğer 9 yöntemi son 30 çekilişte sınar ve en çok tutturanın kolonunu kullanır. Böylece site her çekilişten sonra seçimini kendisi yeniler. Bu, kazanma şansını artırmaz. Son 30 çekilişten en iyi görüneni seçmek seçim yanlılığı ve ortalamaya dönüş riski taşır; geçmiş penceredeki birincilik gelecek performans üstünlüğü değildir.</dd>
   <dt>Geriye dönük test</dt><dd>Yöntemleri geçmiş 200 çekilişte, her seferinde yalnızca o günden önceki sonuçları görerek denemek.</dd>
   <dt>Ön kayıt / doğrulanmış</dt><dd>Arşivdeki sonuçlar tek bir yayından alınmış ön kayıtlardır; resmî kaynakla tek tek doğrulanmadıkça "doğrulanmış" sayılmaz.</dd>
  </dl>
@@ -594,7 +603,8 @@ footer.site p{margin:0 0 8px}
     <dt><span class="badge st-SINGLE_SOURCE">Tek kaynak</span></dt><dd>Tek bir yayından alınmış ön kayıt.</dd>
     <dt><span class="badge st-PENDING_VERIFICATION">Doğrulama bekliyor</span></dt><dd>Birden fazla yayında eşleşiyor; kaynak eşleşmesi bağımsız doğrulama değildir.</dd>
     <dt><span class="badge st-CONFLICTED">Çelişkili</span></dt><dd>Kaynaklar uyuşmuyor; sayılar gösterilmez ve analize alınmaz.</dd>
-    <dt><span class="badge st-OFFICIAL_VERIFIED">Doğrulanmış</span></dt><dd>Resmî veya bağımsız kanıtla doğrulanmış kayıt. Bu düzeye yükseltme altyapısı henüz tamamlanmadı.</dd>
+    <dt><span class="badge st-OFFICIAL_VERIFIED">Resmî doğrulanmış</span></dt><dd>Millî Piyango Online tarafından yayımlanan resmî sonuçla kayıt bazında eşleştirilmiş ve kanıt bağlantısı saklanmış kayıt.</dd>
+    <dt><span class="badge st-CROSS_VERIFIED">Çapraz doğrulanmış</span></dt><dd>Birbirinden bağımsız kaynaklarla aynı tarih, çekiliş numarası ve 22 sayının eşleştiği; ancak resmî kaynak kanıtı bulunmayan kayıt. Kaynakların bağımsızlığı ayrıca denetlenmelidir.</dd>
    </dl>
   </div>
   <div>
@@ -610,6 +620,8 @@ footer.site p{margin:0 0 8px}
 <footer class="site"><div class="wrap">
  <p>On Numara Araştırma Laboratuvarı bağımsız ve ticari olmayan bir istatistik projesidir; Milli Piyango veya oyun işletmecisiyle bağlantısı yoktur. Bahis veya kupon satışı yapmaz; tahmin kolonları kazanma garantisi vermez ve her kolonun başarısı açıkça kayıt altında tutulur.</p>
  <p>Şans oyunları 18 yaşından küçükler için yasaktır. Resmî sonuç ve ikramiye bilgisi için işletmecinin kendi kanallarını esas al.</p>
+ <p>Veri atfı: Lotobak açık verisi (CC BY 4.0), <a href="https://www.lotobak.com.tr/veri/" rel="noopener noreferrer" target="_blank">Lotobak veri sayfası</a>. Dışa aktarılan dosyalarda kaynak ve lisans bilgisini koru.</p>
+ <p>Kumarla ilgili davranışın için destek arıyorsan Yeşilay YEDAM danışmanlık hattına <a href="https://yedam.org.tr/telefon-ile-danismanlik" rel="noopener noreferrer" target="_blank">115</a> üzerinden ulaşabilirsin.</p>
 </div></footer>
 <button class="btn totop" type="button" id="totop" aria-label="Sayfanın başına dön" hidden>↑</button>
 <p id="copystatus" class="sr" role="status" aria-live="polite"></p>
