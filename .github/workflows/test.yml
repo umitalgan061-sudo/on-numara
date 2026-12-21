@@ -143,7 +143,7 @@ jobs:
               await page.addScriptTag({url:'/__axe-test.js'});  // same-origin file so the page CSP allows it (test build only)
               const axeResult = await page.evaluate(async () => await window.axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa']}}));
               const blocking = axeResult.violations.filter(v => v.impact==='serious' || v.impact==='critical');
-              for (const v of blocking) console.log(vp.name, v.impact, v.id, v.help, v.nodes.slice(0,5).map(n => n.target.join(' ')+' :: '+(n.failureSummary||'').replace(/\s+/g,' ').slice(0,200)));
+              for (const v of blocking) console.log(vp.name, v.impact, v.id, v.help, v.nodes.slice(0,40).map(n => n.target.join(' ')+' :: '+(n.failureSummary||'').replace(/\s+/g,' ').slice(0,220)));
               assert.equal(blocking.length, 0, 'axe: '+blocking.map(v=>v.id).join(', '));
               await page.screenshot({path:`screenshots/${vp.name}.png`,fullPage:true});
               assert.deepEqual(errors,[]);

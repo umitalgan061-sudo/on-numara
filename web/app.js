@@ -39,13 +39,23 @@ function isValidDraw(r,t){ return r&&validDay(r.day)&&r.day<=t&&VALID_STATUSES.i
 let validCache=null;
 function validDraws(){ if(!validCache){ const t=today(); validCache=(state.draws||[]).filter(r=>isValidDraw(r,t)).sort((a,b)=>a.day.localeCompare(b.day)); } return validCache; }
 function nextNominal(fromDay){ let d=fromDay; for(let i=0;i<8;i++){ const w=utc(d).getUTCDay(); if(w===1||w===5)return d; d=addDays(d,1); } return null; }
+function hexRGB(v){ const m=String(v).trim().match(/^#([0-9a-f]{6})$/i); return m?[0,2,4].map(i=>parseInt(m[1].slice(i,i+2),16)):null; }
+function lum(c){ const f=x=>{ x/=255; return x<=0.03928?x/12.92:Math.pow((x+0.055)/1.055,2.4); }; return 0.2126*f(c[0])+0.7152*f(c[1])+0.0722*f(c[2]); }
+function contrast(a,b){ const x=lum(a),y=lum(b); return (Math.max(x,y)+0.05)/(Math.min(x,y)+0.05); }
+/* Mix a theme colour into the card colour and pick the text colour with the higher contrast (WCAG). */
+function mixColor(varName,percent){ const cs=getComputedStyle(root), a=hexRGB(cs.getPropertyValue(varName)), b=hexRGB(cs.getPropertyValue('--card2')); if(!a||!b)return null;
+  const t=percent/100, c=a.map((v,i)=>Math.round(v*t+b[i]*(1-t))), dark=[20,32,51], light=[255,255,255];
+  return {css:`rgb(${c.join(',')})`,text:contrast(c,dark)>=contrast(c,light)?'#142033':'#ffffff'}; }
 function wilson(k,n){ if(!n)return null; const z=1.96,p=k/n,den=1+z*z/n,c=(p+z*z/(2*n))/den,h=z*Math.sqrt(p*(1-p)/n+z*z/(4*n*n))/den; return [Math.max(0,c-h),Math.min(1,c+h)]; }
+
+/* ---------- keyboard access to scrollable tables and charts ---------- */
+document.querySelectorAll('.scroll,.chart').forEach(e=>{ if(!e.hasAttribute('tabindex'))e.tabIndex=0; });
 
 /* ---------- theme ---------- */
 function applyTheme(t){ root.dataset.theme=t; const b=$('theme'); b.textContent=t==='dark'?'☀':'☾'; b.setAttribute('aria-label',t==='dark'?'Açık temaya geç':'Koyu temaya geç'); const m=document.querySelector('meta[name=theme-color]'); if(m)m.content=t==='dark'?'#0b1422':'#f4f6fa'; }
 let savedTheme=null; try{ savedTheme=localStorage.getItem('on-numara-theme'); }catch(e){}
 applyTheme(savedTheme==='light'||savedTheme==='dark'?savedTheme:(window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'));
-$('theme').addEventListener('click',()=>{ const t=root.dataset.theme==='dark'?'light':'dark'; applyTheme(t); try{localStorage.setItem('on-numara-theme',t)}catch(e){} });
+$('theme').addEventListener('click',()=>{ const t=root.dataset.theme==='dark'?'light':'dark'; applyTheme(t); try{localStorage.setItem('on-numara-theme',t)}catch(e){} if(state)try{ renderRecent(); }catch(e){} });
 
 /* ---------- nav highlight ---------- */
 const navLinks=[...document.querySelectorAll('nav.tabs a')];
@@ -98,8 +108,8 @@ function renderRecent(){
   for(const r of d)for(const x of r.numbers){ stats[x-1].count++; stats[x-1].last=r.day; }
   stats.forEach(s=>{ if(n){ s.p=s.count/n; s.ci=wilson(s.count,n); } });
   $('heat').replaceChildren(...stats.map(s=>{ const b=el('button'); b.type='button'; b.append(el('b',s.n),el('span',n?s.count:'—'));
-    if(n){ const dev=Math.max(-1,Math.min(1,(s.p-EXPECTED)/EXPECTED)); const strength=Math.round(Math.abs(dev)*75); if(strength>=6){ b.style.background=dev>0?`color-mix(in srgb,var(--gold2) ${strength}%,var(--card2))`:`color-mix(in srgb,var(--info) ${Math.round(strength*.75)}%,var(--card2))`; if(dev>0&&strength>45)b.style.color='#142033'; } }
-    b.setAttribute('aria-label',s.n+' numara: '+(n?s.count+' çekilişte, '+pct(s.p):'veri yok')); b.setAttribute('aria-pressed',String(selectedNumber===s.n)); b.title=n?(s.n+': '+s.count+' kez · '+pct(s.p)):String(s.n);
+    if(n){ const dev=Math.max(-1,Math.min(1,(s.p-EXPECTED)/EXPECTED)); const strength=Math.round(Math.abs(dev)*75); if(strength>=6){ const bg=mixColor(dev>0?'--gold2':'--info',dev>0?strength:Math.round(strength*.75)); if(bg){ b.style.background=bg.css; b.style.color=bg.text; } } }
+    b.append(el('span',' numara: '+(n?s.count+' çekilişte, '+pct(s.p):'veri yok'),'sr')); b.setAttribute('aria-pressed',String(selectedNumber===s.n)); b.title=n?(s.n+': '+s.count+' kez · '+pct(s.p)):String(s.n);
     b.addEventListener('click',()=>{ selectedNumber=selectedNumber===s.n?null:s.n; $('archivequery').value=selectedNumber?String(selectedNumber):''; page=0; renderArchive(); renderRecent(); if(selectedNumber)$('arsiv').scrollIntoView(); });
     return b; }));
   const sorted=[...stats].sort((a,b)=>{ let va=a[sortKey],vb=b[sortKey]; if(va==null&&vb==null)return a.n-b.n; if(va==null)return 1; if(vb==null)return -1; return (va<vb?-1:va>vb?1:a.n-b.n)*sortDir; });
@@ -253,7 +263,7 @@ function methodName(m){ return (state&&state.predictions&&state.predictions.meth
 function colBalls(nums,drawn){ const d=el('div',null,'balls'); const s=drawn?new Set(drawn):null; nums.forEach(n=>d.append(ball(n,'sm'+(s?(s.has(n)?' hit':''):'')))); return d; }
 function copyColumn(nums,btn){ const text=nums.join(' '), done=ok=>{ btn.textContent=ok?'Kopyalandı':'Kopyalanamadı'; setTimeout(()=>btn.textContent='Kopyala',1500); };
   if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(text).then(()=>done(true),()=>done(false)); else done(false); }
-function predCard(title,nums,extra,drawn,hits){ const c=el('div',null,'predcol'), b=el('button','Kopyala','btn ghost copy'); b.type='button'; b.setAttribute('aria-label',title+' kolonunu kopyala'); b.addEventListener('click',()=>copyColumn(nums,b));
+function predCard(title,nums,extra,drawn,hits){ const c=el('div',null,'predcol'), b=el('button','Kopyala','btn ghost copy'); b.type='button'; b.setAttribute('aria-label','Kopyala: '+title); b.addEventListener('click',()=>copyColumn(nums,b));
   c.append(b,el('h4',title+(hits!=null?' · '+hits+' / 10':'')),colBalls(nums,drawn)); if(extra)c.append(el('small',extra)); return c; }
 function renderLastPred(){ const p=state.predictions, last=validDraws().at(-1), out=$('lastpred');
   if(!p||!last){ $('lastpredtext').textContent='Tahmin verisi yok.'; out.replaceChildren(); return; }
