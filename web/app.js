@@ -11,7 +11,7 @@ const PRIZE_TIERS=[0,6,7,8,9,10];
 const EXPECTED=22/80;
 const nf=new Intl.NumberFormat('tr-TR');
 const PAGE=25;
-let firstRenderDone=false, state=null, sortKey='n', sortDir=1, page=0, selectedNumber=null, simResult=[], scopeTouched=false;
+let firstRenderDone=false, state=null, sortKey='n', sortDir=1, page=0, selectedNumber=null, simResult=[], scopeTouched=false, offlineCopy=false;
 
 /* ---------- helpers ---------- */
 const el=(tag,txt,cls)=>{const e=document.createElement(tag);if(txt!=null)e.textContent=String(txt);if(cls)e.className=cls;return e};
