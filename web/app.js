@@ -38,7 +38,6 @@ function csvText(rows){ return '\ufeff'+rows.map(row=>row.map(csvCell).join(';')
 function toCSV(rows){ return csvText([['tarih','cekilis','sayilar','durum','kaynaklar'],...rows.map(r=>[r.day,r.number??'',(r.numbers||[]).join(' '),r.status,(r.sources||[]).join(' ')])]); }
 function parseNumberList(value){ const raw=String(value??'').trim(); if(!raw)return {numbers:[],invalid:false}; const tokens=raw.split(/[\s,;]+/).filter(Boolean); if(tokens.some(x=>!/^\d+$/.test(x)))return {numbers:[],invalid:true}; return {numbers:tokens.map(Number),invalid:false}; }
 function parseIntegerField(id,label){ const raw=String($(id).value??'').trim(); if(!/^\d+$/.test(raw))throw new Error(label+' tam sayı olmalı.'); const n=Number(raw); if(!Number.isSafeInteger(n))throw new Error(label+' geçerli bir tam sayı olmalı.'); return n; }
-function toCSV(rows){ const out=['tarih,cekilis,sayilar,durum,kaynaklar']; rows.forEach(r=>out.push([r.day,r.number??'',(r.numbers||[]).join(' '),r.status,(r.sources||[]).join(' ')].map(csvCell).join(','))); return '\ufeff'+out.join('\n')+'\n'; }
 function isValidDraw(r,t){ return r&&validDay(r.day)&&r.day<=t&&VALID_STATUSES.includes(r.status)&&Array.isArray(r.numbers)&&r.numbers.length===22&&new Set(r.numbers).size===22&&r.numbers.every(n=>Number.isInteger(n)&&n>=1&&n<=80); }
 let validCache=null;
 function validDraws(){ if(!validCache){ const t=today(); validCache=(state.draws||[]).filter(r=>isValidDraw(r,t)).sort((a,b)=>a.day.localeCompare(b.day)); } return validCache; }
@@ -372,9 +371,6 @@ function renderMyColumns(){
 }
 $('predcsv').addEventListener('click',()=>{ const p=state&&state.predictions; if(!p)return; const rows=[['hedef','yontem','kolon','durum','isabet','ikramiye_kademesi','kayit_zamani','egitim_son_cekilis','kayit_kimligi']]; (p.records||[]).forEach(r=>rows.push([r.target_day,methodName(r.method),r.numbers.join(' '),PSTATUS[r.status]||r.status,r.hits??'',r.prize_tier?'evet':(r.hits==null?'':'hayir'),r.created_at,r.train_last_day,r.id])); download('on-numara-tahmin-kayitlari.csv',csvText(rows),'text/csv;charset=utf-8'); });
 $('mycsv').addEventListener('click',()=>{ const by={}; validDraws().forEach(r=>by[r.day]=r); const rows=[['kayit','hedef','yontem','kolon','isabet']]; myColumns().forEach(c=>{ const d=by[c.target]; rows.push([new Date(c.at).toISOString(),c.target,c.label||'',c.numbers.join(' '),d&&PR?PR.hits(c.numbers,d.numbers):'']); }); download('on-numara-kolonlarim.csv',csvText(rows),'text/csv;charset=utf-8'); });
-$('mycsv').addEventListener('click',()=>{ const by={}; validDraws().forEach(r=>by[r.day]=r); const out=['kayit,hedef,yontem,kolon,isabet'];
-  myColumns().forEach(c=>{ const d=by[c.target]; out.push([new Date(c.at).toISOString(),c.target,c.label||'',c.numbers.join(' '),d&&PR?PR.hits(c.numbers,d.numbers):''].map(csvCell).join(',')); });
-  download('on-numara-kolonlarim.csv','\ufeff'+out.join('\n')+'\n','text/csv;charset=utf-8'); });
 function nextAutoUpdate(){ const now=new Date(); for(let d=0;d<8;d++){ const base=new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate()+d)); const w=base.getUTCDay(), slots=[[1,17]]; if(w===1||w===5)slots.push([9,17],[19,37],[21,7]);
     for(const [h,m] of slots){ const t=new Date(base); t.setUTCHours(h,m); if(t>now)return t; } } return null; }
 $('mypredform').addEventListener('submit',ev=>{ ev.preventDefault(); if(!state||!PR)return setMsg('mypredstatus','Tahmin modülü yüklenemedi.','error');
