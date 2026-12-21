@@ -11,7 +11,7 @@ const PRIZE_TIERS=[0,6,7,8,9,10];
 const EXPECTED=22/80;
 const nf=new Intl.NumberFormat('tr-TR');
 const PAGE=25;
-let state=null, sortKey='n', sortDir=1, page=0, selectedNumber=null, simResult=[], scopeTouched=false;
+let firstRenderDone=false, state=null, sortKey='n', sortDir=1, page=0, selectedNumber=null, simResult=[], scopeTouched=false;
 
 /* ---------- helpers ---------- */
 const el=(tag,txt,cls)=>{const e=document.createElement(tag);if(txt!=null)e.textContent=String(txt);if(cls)e.className=cls;return e};
@@ -246,6 +246,7 @@ async function refresh(){
   renderSummary(); renderRecent(); renderCheckOptions(); renderYears(); renderArchive(); renderFreq(); renderPool(); renderProb(); renderIntegrity();
   [renderPredictions,renderReport,renderStats,renderAI,renderCombos,renderBacktest,renderExperiments,renderSystem,renderMCHistory].forEach(f=>{ try{ f(); }catch(e){ console.warn('Bölüm çizilemedi',e); } });
   showOffline();
+  if(!firstRenderDone){ firstRenderDone=true; const id=decodeURIComponent(location.hash.slice(1)); const tg=id&&document.getElementById(id); if(tg)requestAnimationFrame(()=>tg.scrollIntoView()); }
 }
 function load(){ refresh().catch(e=>{ $('loaderrortext').textContent=e.message+(navigator.onLine===false?' · İnternet bağlantısı yok gibi görünüyor.':''); $('loaderror').classList.add('show'); $('latestdate').textContent='Arşiv yüklenemedi'; $('latestdraw').textContent='Arşiv yüklenemedi: '+e.message; }); }
 $('retry').addEventListener('click',load);
@@ -293,7 +294,7 @@ function summaryLine(p,last){ const pend=(p.pending||[]); let t='';
   if(last)t='Son tahminler ('+shortDate(last.day)+'): en iyi '+last.best.hits+' / 10 ('+methodName(last.best.method)+'), ortalama '+num(last.mean,2)+'; rastgele kolonda beklenen 2,75. ';
   if(pend.length)t+=shortDate(pend[0].target_day)+' çekilişi için '+pend.filter(r=>r.target_day===pend[0].target_day).length+' kolon kayıtlı, sonuç bekleniyor.';
   else if(p.preview)t+=shortDate(p.preview.target_day)+' çekilişinin kolonları henüz kayda geçmedi (önizleme).';
-  return t+' Ayrıntılar Tahmin merkezinde.'; }
+  return t+' Ayrıntılar 10 Kolon bölümünde.'; }
 function parseColumn(txt){ const nums=String(txt).split(/[^0-9]+/).filter(Boolean).map(Number); if(nums.length!==10)return [null,'Tam olarak 10 sayı gir (şu an '+nums.length+' sayı var).']; if(nums.some(n=>!Number.isInteger(n)||n<1||n>80))return [null,'Sayılar 1 ile 80 arasında olmalı.']; if(new Set(nums).size!==10)return [null,'Aynı sayıyı iki kez giremezsin.']; return [nums.sort((a,b)=>a-b),null]; }
 function nextDrawDay(){ const p=state&&state.predictions; if(p&&p.next_target)return p.next_target; const last=(validDraws().at(-1)||{}).day||today(); return nextNominal(addDays(last>today()?last:today(),last>=today()?1:0)); }
 function renderAdaptive(p){ const box=$('predadaptive'), a=p.adaptive; if(!a||!a.totals){ box.hidden=true; return; }
@@ -331,7 +332,8 @@ function renderPredictions(){
   const pend=p.pending||[], box=$('predcols');
   if(pend.length){
     const day=pend[0].target_day, rows=pend.filter(r=>r.target_day===day);
-    $('prednext').textContent=longDate(day)+' çekilişi için kolonlar '+new Date(rows[0].created_at).toLocaleString('tr-TR',{dateStyle:'short',timeStyle:'short',timeZone:'Europe/Istanbul'})+' tarihinde kaydedildi. Yalnızca '+shortDate(rows[0].train_last_day)+' ve öncesindeki '+nf.format(rows[0].train_n)+' çekiliş kullanıldı.';
+    const fmt=x=>new Date(x).toLocaleString('tr-TR',{dateStyle:'short',timeStyle:'short',timeZone:'Europe/Istanbul'}), times=[...new Set(rows.map(r=>r.created_at))];
+    $('prednext').textContent=longDate(day)+' çekilişi için '+rows.length+' kolon '+(times.length>1?times.map(fmt).join(' ve ')+' tarihlerinde (yeni yöntemler sonradan eklendi)':fmt(times[0])+' tarihinde')+', çekilişten önce kaydedildi. Yalnızca '+shortDate(rows[0].train_last_day)+' ve öncesindeki '+nf.format(rows[0].train_n)+' çekiliş kullanıldı.';
     box.replaceChildren(...rows.map(r=>predCard(methodName(r.method),r.numbers,(r.chosen?'Bu çekiliş için seçtiği yöntem: '+methodName(r.chosen)+' · ':'')+'Kayıt kimliği '+r.id.slice(0,12)+'…',null,null,(p.plain||{})[r.method])));
     renderConsensus(rows.map(r=>r.numbers));
   } else if(p.preview){

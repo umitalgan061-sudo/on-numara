@@ -336,16 +336,21 @@ def next_target(rows, now):
     return None
 
 def append_for_next(ledger, rows, now, data_sha256):
-    """Add one column per method for the next draw if none exists yet. Never edits old records."""
+    """Add a column for every method that has none yet for the next draw (before its cutoff).
+    Methods introduced later are therefore recorded for the very next draw too. Never edits old records."""
     verify_chain(ledger)
     target = next_target(rows, now)
-    if target is None or any(r['target_day'] == target for r in ledger['records']):
+    if target is None:
         return []
-    cols, train = predict(rows, target)
+    have = {r['method'] for r in ledger['records'] if r['target_day'] == target}
+    missing = [m for m in METHOD_ORDER if m not in have]
+    if not missing:
+        return []
+    cols, train = predict(rows, target, methods=missing)
     chosen, _ = adaptive_choice(train, list(range(DEFAULT_POOL[0], DEFAULT_POOL[1] + 1)))
     created = now.astimezone(TZ).replace(microsecond=0).isoformat()
     prev = ledger['records'][-1]['id'] if ledger['records'] else ZERO; added = []
-    for m in METHOD_ORDER:
+    for m in missing:
         rec = dict(prev=prev, created_at=created, target_day=target, method=m, method_version=method_version(m),
                    pool=list(DEFAULT_POOL), numbers=cols[m], train_n=len(train),
                    train_last_day=train[-1]['day'] if train else None, data_sha256=data_sha256)
