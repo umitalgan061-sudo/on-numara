@@ -4,8 +4,8 @@
 (function(g){
 'use strict';
 const N=80,K=22,PICK=10,DECAY=0.9659363289248456,PRIOR=5.5;
-const ORDER=['sicak','egilim','gecikme','dengeli','rastgele'];
-const NAMES={sicak:'Sıcak sayılar (son 100 çekiliş frekansı)',egilim:'Eğilim (yakın çekilişlere ağırlık)',gecikme:'Gecikme (en uzun süredir çıkmayanlar)',dengeli:'Dengeli karma (her bantta 2 sayı)',rastgele:'Rastgele kontrol kolonu'};
+const ORDER=['sicak','egilim','gecikme','dengeli','ortak','rastgele'];
+const NAMES={sicak:'Sıcak sayılar (son 100 çekiliş frekansı)',egilim:'Eğilim (yakın çekilişlere ağırlık)',gecikme:'Gecikme (en uzun süredir çıkmayanlar)',dengeli:'Dengeli karma (her bantta 2 sayı)',ortak:'Ortak kolon (dört yöntemin en çok seçtiği sayılar)',rastgele:'Rastgele kontrol kolonu'};
 function fnv1a(text){ let h=0x811c9dc5; for(const b of new TextEncoder().encode(text)){ h^=b; h=Math.imul(h,0x01000193)>>>0; } return h>>>0; }
 function mulberry32(a){ return function(){ a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
 function top(scores,pool,k=PICK){ return pool.slice().sort((a,b)=>(scores[b]-scores[a])||(a-b)).slice(0,k).sort((a,b)=>a-b); }
@@ -15,6 +15,7 @@ const M={
   egilim(train,pool){ const w=new Array(N+1).fill(0); let tot=0, f=1; const rec=train.slice(-300); for(let age=0;age<rec.length;age++){ const r=rec[rec.length-1-age]; tot+=f; for(const x of r.numbers)w[x]+=f; f*=DECAY; } const s={}; for(const x of pool)s[x]=(w[x]+PRIOR)/(tot+20); return top(s,pool); },
   gecikme(train,pool){ const last={}; train.forEach((r,i)=>r.numbers.forEach(x=>last[x]=i)); const n=train.length, s={}; for(const x of pool)s[x]=n-(x in last?last[x]:-1); return top(s,pool); },
   dengeli(train,pool){ const c=counts(train), n=train.length, s={}; for(const x of pool)s[x]=(c[x]+PRIOR)/(n+20); const p=pool.slice().sort((a,b)=>a-b), size=p.length; let out=[]; for(let b=0;b<5;b++){ out=out.concat(top(s,p.slice(Math.floor(b*size/5),Math.floor((b+1)*size/5)),2)); } return out.sort((a,b)=>a-b); },
+  ortak(train,pool,target){ const votes={}; for(const x of pool)votes[x]=0; for(const m of ['sicak','egilim','gecikme','dengeli'])for(const x of M[m](train,pool,target))votes[x]++; const rec=train.slice(-100), c=counts(rec), n=rec.length, heat={}; for(const x of pool)heat[x]=(c[x]+PRIOR)/(n+20); return pool.slice().sort((a,b)=>(votes[b]-votes[a])||(heat[b]-heat[a])||(a-b)).slice(0,PICK).sort((a,b)=>a-b); },
   rastgele(train,pool,target){ const p=pool.slice().sort((a,b)=>a-b), rnd=mulberry32(fnv1a(target+'|rastgele|'+p[0]+'-'+p[p.length-1])), arr=p.slice(); for(let i=arr.length-1;i>0;i--){ const j=Math.floor(rnd()*(i+1)); [arr[i],arr[j]]=[arr[j],arr[i]]; } return arr.slice(0,PICK).sort((a,b)=>a-b); }
 };
 function checkPool(lo,hi){ lo=Number(lo); hi=Number(hi); if(!Number.isInteger(lo)||!Number.isInteger(hi)||lo<1||hi>N||lo>=hi||hi-lo+1<PICK)throw new Error('Sayı aralığı 1–80 içinde olmalı ve en az 10 sayı içermeli.'); return [lo,hi]; }

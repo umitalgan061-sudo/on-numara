@@ -1,4 +1,4 @@
-# On Numara — Araştırma Laboratuvarı 10.1
+# On Numara — Araştırma Laboratuvarı 10.2
 
 On Numara çekilişleri için otomatik güncellenen arşiv, 5–41 aralığında tahmin kolonları ve bunların kayıtlı karnesi, betimleyici istatistik, olasılık, Monte Carlo, kombinasyon ve walk-forward backtesting platformu. Bahis veya kupon işlemi yoktur; kazanma garantisi veya tahmin üstünlüğü iddia edilmez. Adil çekilişlerde geçmiş sonuçlar gelecekteki sonuçları öngörmez.
 
@@ -16,8 +16,9 @@ On Numara çekilişleri için otomatik güncellenen arşiv, 5–41 aralığında
 | Backtesting | Genişleyen ve kayan pencereli walk-forward, sızıntı koruması, Holm. Keşifsel veride hiçbir yöntem tekdüze referansı geçmedi. |
 | Yapay zekâ | Model kaydı ve eğitim kapısı; doğrulanmış veri olmadığı için model eğitilmedi. Ağır kütüphaneler bağımlılık değildir. |
 | Hafıza | Değiştirilemez deney kaydı (SQLite); Hosting yayın sürümünün kaydını gösterir. |
-| Tahmin merkezi | Her çekilişten önce beş yöntemle 5–41 aralığından 10 sayılık kolon; `data/predictions.json` içinde zincirleme SHA-256 ile değiştirilemez kayıt; çekiliş sonrası isabet analizi, canlı karne ve son 200 çekilişlik geriye dönük karne. Tarayıcıda istenen aralıkla kolon üretme, cihazda kaydetme ve herhangi bir kolonu geçmişte analiz etme. |
-| Canlı veri | GitHub Actions açık CSV'yi her gece ve Pazartesi/Cuma akşamı iki kez çeker, tahmin kaydını günceller ve yayınlar. |
+| Tahmin merkezi | Her çekilişten önce altı yöntemle (sıcak, eğilim, gecikme, dengeli, ortak, rastgele kontrol) 5–41 aralığından 10 sayılık kolon; `data/predictions.json` içinde zincirleme SHA-256 ile değiştirilemez kayıt; çekiliş sonrası isabet analizi, canlı karne ve son 200 çekilişlik geriye dönük karne. Tarayıcıda istenen aralıkla kolon üretme, cihazda kaydetme ve herhangi bir kolonu geçmişte analiz etme. |
+| Canlı veri | GitHub Actions açık CSV'yi her gece ve Pazartesi/Cuma akşamı iki kez çeker, tahmin kaydını günceller ve yayınlar. Kaynak düşükse kolonlar canlı sitedeki son arşiv kopyasıyla yine kaydedilir, yayın yapılmaz ve iş akışı kırmızı biter. |
+| Erişilebilirlik | CI'da axe-core (WCAG 2.1 A/AA) telefon ve masaüstü görünümünde çalışır; ciddi ve kritik bulgu yayını durdurur. |
 | Excel | 61 sayfa; filtre, sabit başlık, açıklama, grafik, rapor bilgisi. |
 | PWA | Ana ekrana ekleme, çevrimdışı arşiv ve analiz, güncelleme bildirimi. |
 

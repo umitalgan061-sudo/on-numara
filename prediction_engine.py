@@ -12,7 +12,7 @@ same FNV-1a + mulberry32 random stream) so columns made in the browser match the
 import datetime as dt, hashlib, json, math, pathlib
 
 N, K, PICK = 80, 22, 10
-VERSION = 'tahmin-v1'
+VERSION = 'tahmin-v2'   # v2 adds the 'ortak' column; v1 records keep their own method_version
 DEFAULT_POOL = (5, 41)
 LEDGER = pathlib.Path(__file__).resolve().parent / 'data' / 'predictions.json'
 TZ = dt.timezone(dt.timedelta(hours=3))   # Europe/Istanbul, no DST since 2016
@@ -21,12 +21,13 @@ PRIZE_TIERS = (10, 9, 8, 7, 6, 0)
 DECAY = 0.9659363289248456              # 0.5 ** (1/20): half-life of 20 draws, fixed literal for JS parity
 PRIOR = 5.5                             # 20 pseudo-draws at 22/80
 ZERO = '0' * 64
-METHOD_ORDER = ('sicak', 'egilim', 'gecikme', 'dengeli', 'rastgele')
+METHOD_ORDER = ('sicak', 'egilim', 'gecikme', 'dengeli', 'ortak', 'rastgele')
 METHOD_NAMES = {
     'sicak': 'Sıcak sayılar (son 100 çekiliş frekansı)',
     'egilim': 'Eğilim (yakın çekilişlere ağırlık)',
     'gecikme': 'Gecikme (en uzun süredir çıkmayanlar)',
     'dengeli': 'Dengeli karma (her bantta 2 sayı)',
+    'ortak': 'Ortak kolon (dört yöntemin en çok seçtiği sayılar)',
     'rastgele': 'Rastgele kontrol kolonu',
 }
 
@@ -111,6 +112,15 @@ def m_dengeli(train, pool, target):
         out += _top(s, band, 2)
     return sorted(out)
 
+def m_ortak(train, pool, target):
+    votes = {x: 0 for x in pool}
+    for m in (m_sicak, m_egilim, m_gecikme, m_dengeli):
+        for x in m(train, pool, target):
+            votes[x] += 1
+    recent = train[-100:]; c = _counts(recent); n = len(recent)
+    heat = {x: (c[x] + PRIOR) / (n + 20) for x in pool}
+    return sorted(sorted(pool, key=lambda x: (-votes[x], -heat[x], x))[:PICK])
+
 def m_rastgele(train, pool, target):
     pool = sorted(pool); rnd = mulberry32(fnv1a(f'{target}|rastgele|{pool[0]}-{pool[-1]}'))
     arr = list(pool)
@@ -118,7 +128,7 @@ def m_rastgele(train, pool, target):
         j = int(next(rnd) * (i + 1)); arr[i], arr[j] = arr[j], arr[i]
     return sorted(arr[:PICK])
 
-METHODS = {'sicak': m_sicak, 'egilim': m_egilim, 'gecikme': m_gecikme, 'dengeli': m_dengeli, 'rastgele': m_rastgele}
+METHODS = {'sicak': m_sicak, 'egilim': m_egilim, 'gecikme': m_gecikme, 'dengeli': m_dengeli, 'ortak': m_ortak, 'rastgele': m_rastgele}
 
 def predict(rows, target, lo=DEFAULT_POOL[0], hi=DEFAULT_POOL[1], methods=METHOD_ORDER):
     """Columns for `target` using only draws dated strictly before it."""
@@ -270,6 +280,9 @@ def state(rows, ledger=None, now=None):
     now = now or dt.datetime.now(dt.timezone.utc)
     records, live = evaluate_ledger(ledger, rows)
     target = next_target(rows, now)
+    recorded_days = {r['target_day'] for r in ledger.get('records', [])}
+    first = min(recorded_days) if recorded_days else None
+    missed = [r['day'] for r in clean(rows) if first and r['day'] >= first and r['day'] not in recorded_days]
     preview = None
     pending = [r for r in records if r['status'] == 'PENDING']
     if target and not any(r['target_day'] == target for r in records):
@@ -279,7 +292,8 @@ def state(rows, ledger=None, now=None):
     return dict(version=VERSION, pool=list(DEFAULT_POOL), methods=METHOD_NAMES, order=list(METHOD_ORDER),
                 theory=THEORY, expected_hits=EXPECTED_HITS, prize_probability=PRIZE_P,
                 cutoff=f'{CUTOFF_HOUR:02d}:00 (İstanbul)', next_target=target, preview=preview,
-                pending=pending, records=records[::-1][:250], record_count=len(records), live_summary=live,
+                pending=pending, records=records[::-1][:300], record_count=len(records), live_summary=live,
+                missed=missed, chain_verified=True, ledger_start=first,
                 chain_head=ledger['records'][-1]['id'] if ledger.get('records') else ZERO,
                 retrospective=retrospective(rows),
                 disclaimer='Kolonlar istatistiksel yöntemlerle seçilir. Adil bir çekilişte hiçbir yöntem 10 sayılık '

@@ -1,3 +1,15 @@
+# On Numara 10.2 — Sürüm notu
+
+Sürüm etiketi: 10.2.0. Yöntem sürümü: tahmin-v2. Geliştirme promptu: `ON_NUMARA_10_2_PROMPT.md`.
+
+## 10.2'de eklenenler
+- Ortak kolon: dört istatistiksel yöntemin en çok seçtiği on sayı (eşitlikte son 100 çekiliş sıklığı). Tarayıcıdaki eşiyle birebir aynı.
+- Kaynak erişilemezse kolonlar canlı sitedeki son arşiv kopyasıyla kaydedilir; yayın atlanır ve iş akışı hata verir.
+- Kolonu çekilişten önce kaydedilemeyen çekilişler state.json ve arayüzde listelenir.
+- Genel Bakış'ta son çekilişin tahmin karnesi; kolonlarda Kopyala düğmesi; kayıtlar ve Kolonlarım için CSV.
+- Sistem Yönetimi'nde otomatik güncelleme takvimi, sıradaki güncelleme ve kayıt defteri zinciri.
+- CI'da axe-core erişilebilirlik denetimi.
+
 # On Numara 10.1 — Sürüm notu
 
 Sürüm etiketi: 10.1.0. Yöntem sürümü: tahmin-v1.

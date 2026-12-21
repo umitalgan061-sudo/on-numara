@@ -226,7 +226,7 @@ async function refresh(){
   state=data; validCache=null;
   $('loaderror').classList.remove('show');
   renderSummary(); renderRecent(); renderCheckOptions(); renderYears(); renderArchive(); renderFreq(); renderPool(); renderProb(); renderIntegrity();
-  [renderPredictions,renderStats,renderAI,renderCombos,renderBacktest,renderExperiments,renderSystem,renderMCHistory].forEach(f=>{ try{ f(); }catch(e){ console.warn('Bölüm çizilemedi',e); } });
+  [renderPredictions,renderLastPred,renderStats,renderAI,renderCombos,renderBacktest,renderExperiments,renderSystem,renderMCHistory].forEach(f=>{ try{ f(); }catch(e){ console.warn('Bölüm çizilemedi',e); } });
   showOffline();
 }
 function load(){ refresh().catch(e=>{ $('loaderrortext').textContent=e.message+(navigator.onLine===false?' · İnternet bağlantısı yok gibi görünüyor.':''); $('loaderror').classList.add('show'); $('latestdate').textContent='Arşiv yüklenemedi'; $('latestdraw').textContent='Arşiv yüklenemedi: '+e.message; }); }
@@ -251,7 +251,19 @@ const PSTATUS={SCORED:'Değerlendirildi',PENDING:'Çekiliş bekleniyor',NO_RESUL
 let myDraft=null, myRange=[5,41];
 function methodName(m){ return (state&&state.predictions&&state.predictions.methods&&state.predictions.methods[m])||(PR&&PR.NAMES[m])||m; }
 function colBalls(nums,drawn){ const d=el('div',null,'balls'); const s=drawn?new Set(drawn):null; nums.forEach(n=>d.append(ball(n,'sm'+(s?(s.has(n)?' hit':''):'')))); return d; }
-function predCard(title,nums,extra,drawn){ const c=el('div',null,'predcol'); c.append(el('h4',title),colBalls(nums,drawn)); if(extra)c.append(el('small',extra)); return c; }
+function copyColumn(nums,btn){ const text=nums.join(' '), done=ok=>{ btn.textContent=ok?'Kopyalandı':'Kopyalanamadı'; setTimeout(()=>btn.textContent='Kopyala',1500); };
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(text).then(()=>done(true),()=>done(false)); else done(false); }
+function predCard(title,nums,extra,drawn,hits){ const c=el('div',null,'predcol'), b=el('button','Kopyala','btn ghost copy'); b.type='button'; b.setAttribute('aria-label',title+' kolonunu kopyala'); b.addEventListener('click',()=>copyColumn(nums,b));
+  c.append(b,el('h4',title+(hits!=null?' · '+hits+' / 10':'')),colBalls(nums,drawn)); if(extra)c.append(el('small',extra)); return c; }
+function renderLastPred(){ const p=state.predictions, last=validDraws().at(-1), out=$('lastpred');
+  if(!p||!last){ $('lastpredtext').textContent='Tahmin verisi yok.'; out.replaceChildren(); return; }
+  const recs=(p.records||[]).filter(r=>r.target_day===last.day&&r.status==='SCORED');
+  if(recs.length){ const best=Math.max(...recs.map(r=>r.hits));
+    $('lastpredtext').textContent=longDate(last.day)+' çekilişi için çekilişten önce kaydedilen '+recs.length+' kolonun sonucu. En iyi kolon '+best+' / 10 tuttu; beklenen ortalama 2,75.';
+    out.replaceChildren(...(p.order||[]).map(m=>recs.find(r=>r.method===m)).filter(Boolean).map(r=>predCard(methodName(r.method),r.numbers,r.prize_tier?'İkramiye kademesine giriyor; kesin sonucu resmî kaynaktan kontrol et.':null,last.numbers,r.hits)));
+  } else { const nt=p.next_target; $('lastpredtext').textContent='Son çekiliş ('+shortDate(last.day)+') için kayıtlı kolon yok.'+(nt?' '+shortDate(nt)+' çekilişinin kolonları Tahmin Merkezi bölümünde.':''); out.replaceChildren(); } }
+function nextAutoUpdate(){ const now=new Date(); for(let d=0;d<8;d++){ const base=new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate()+d)); const w=base.getUTCDay(), slots=[[1,45]]; if(w===1||w===5)slots.push([19,30],[21,0]);
+    for(const [h,m] of slots){ const t=new Date(base); t.setUTCHours(h,m); if(t>now)return t; } } return null; }
 function parseColumn(txt){ const nums=String(txt).split(/[^0-9]+/).filter(Boolean).map(Number); if(nums.length!==10)return [null,'Tam olarak 10 sayı gir (şu an '+nums.length+' sayı var).']; if(nums.some(n=>!Number.isInteger(n)||n<1||n>80))return [null,'Sayılar 1 ile 80 arasında olmalı.']; if(new Set(nums).size!==10)return [null,'Aynı sayıyı iki kez giremezsin.']; return [nums.sort((a,b)=>a-b),null]; }
 function nextDrawDay(){ const p=state&&state.predictions; if(p&&p.next_target)return p.next_target; const last=(validDraws().at(-1)||{}).day||today(); return nextNominal(addDays(last>today()?last:today(),last>=today()?1:0)); }
 function renderPredictions(){
@@ -259,17 +271,18 @@ function renderPredictions(){
   if(!p){ $('prednext').textContent='Tahmin verisi bu yayında yok.'; return; }
   if(p.disclaimer)$('preddisclaimer').textContent=p.disclaimer;
   const pend=p.pending||[], box=$('predcols');
-  if(pend.length){
-    const day=pend[0].target_day, rows=pend.filter(r=>r.target_day===day);
+  if(pend.length&&!p.preview){
+    const day=pend.map(r=>r.target_day).sort().at(-1), rows=pend.filter(r=>r.target_day===day);
     $('prednext').textContent=longDate(day)+' çekilişi için kolonlar '+new Date(rows[0].created_at).toLocaleString('tr-TR',{dateStyle:'short',timeStyle:'short',timeZone:'Europe/Istanbul'})+' tarihinde kaydedildi. Yalnızca '+shortDate(rows[0].train_last_day)+' ve öncesindeki '+nf.format(rows[0].train_n)+' çekiliş kullanıldı.';
     box.replaceChildren(...rows.map(r=>predCard(methodName(r.method),r.numbers,'Kayıt kimliği '+r.id.slice(0,12)+'…')));
   } else if(p.preview){
     $('prednext').textContent=longDate(p.preview.target_day)+' çekilişi için önizleme. Kolonlar bir sonraki otomatik güncellemede kayda alınır; o ana kadar arşive yeni çekiliş eklenirse değişebilir.';
     box.replaceChildren(...(p.order||Object.keys(p.preview.columns)).map(m=>predCard(methodName(m),p.preview.columns[m],'Önizleme, henüz kayıtlı değil')));
   } else { $('prednext').textContent='Sıradaki çekiliş için kayıt saati ('+(p.cutoff||'18:00')+') geçti; kolonlar bir sonraki çekiliş için hazırlanacak.'; box.replaceChildren(); }
+  const miss=p.missed||[]; $('predmissed').textContent=p.ledger_start?(miss.length?'Kolonu çekilişten önce kaydedilemeyen çekilişler: '+miss.map(shortDate).join(', ')+'. Bu çekilişler karneye girmez.':'Kayıt defteri '+shortDate(p.ledger_start)+' tarihinde başladı; o günden beri kolonu kaydedilmeden geçen çekiliş yok.'):'Kayıt defteri ilk çekilişle başlayacak.';
   const by={}; validDraws().forEach(r=>by[r.day]=r);
-  const recs=(p.records||[]).filter(r=>r.status!=='PENDING').slice(0,60);
-  rowsOf($('predrows'),recs.length?recs.map(r=>[shortDate(r.target_day),methodName(r.method),colBalls(r.numbers,by[r.target_day]&&by[r.target_day].numbers),{v:r.hits==null?'—':r.hits+' / 10',c:'num'+(r.prize_tier?' good':'')},(PSTATUS[r.status]||r.status)+(r.prize_tier?' · ikramiye kademesi':'')]):[[ 'Henüz sonuçlanmış kayıt yok. İlk kayıtlı kolonlar çekiliş sonucu arşive girince burada değerlendirilir.','','','','' ]]);
+  const recs=(p.records||[]).slice(0,72);
+  rowsOf($('predrows'),recs.length?recs.map(r=>[shortDate(r.target_day),methodName(r.method),colBalls(r.numbers,by[r.target_day]&&by[r.target_day].numbers),{v:r.hits==null?'—':r.hits+' / 10',c:'num'+(r.prize_tier?' good':'')},(PSTATUS[r.status]||r.status)+(r.prize_tier?' · ikramiye kademesi':'')]):[[ 'Henüz kayıtlı kolon yok.','','','','' ]]);
   const live=p.live_summary||[];
   rowsOf($('predlive'),live.map(s=>[s.name||methodName(s.method),{v:nf.format(s.n),c:'num'},{v:num(s.mean_hits,2),c:'num'},{v:num(s.expected,2),c:'num'},{v:s.n?nf.format(s.prize_hits)+' / '+num(s.prize_expected,1):'—',c:'num'},{v:s.best==null?'—':s.best,c:'num'}]));
   const rt=p.retrospective;
@@ -287,6 +300,12 @@ function renderMyColumns(){
   rowsOf($('mycolrows'),cols.length?cols.map(c=>{ const d=by[c.target]; const h=d&&PR?PR.hits(c.numbers,d.numbers):null; const del=el('button','Sil','btn ghost'); del.type='button'; del.addEventListener('click',()=>{ saveMyColumns(myColumns().filter(x=>x.id!==c.id)); renderMyColumns(); });
     return [new Date(c.at).toLocaleString('tr-TR',{dateStyle:'short',timeStyle:'short'})+' · '+(c.label||''),shortDate(c.target),colBalls(c.numbers,d&&d.numbers),h==null?'Çekiliş bekleniyor':h+' / 10'+(PRIZE_TIERS.includes(h)?' · ikramiye kademesi':''),del]; }):[[ 'Kayıtlı kolonun yok.','','','','' ]]);
 }
+$('predcsv').addEventListener('click',()=>{ const p=state&&state.predictions; if(!p)return; const out=['hedef,yontem,kolon,durum,isabet,ikramiye_kademesi,kayit_zamani,egitim_son_cekilis,kayit_kimligi'];
+  (p.records||[]).forEach(r=>out.push([r.target_day,methodName(r.method),r.numbers.join(' '),PSTATUS[r.status]||r.status,r.hits??'',r.prize_tier?'evet':(r.hits==null?'':'hayir'),r.created_at,r.train_last_day,r.id].map(csvCell).join(',')));
+  download('on-numara-tahmin-kayitlari.csv','\ufeff'+out.join('\n')+'\n','text/csv;charset=utf-8'); });
+$('mycsv').addEventListener('click',()=>{ const by={}; validDraws().forEach(r=>by[r.day]=r); const out=['kayit,hedef,yontem,kolon,isabet'];
+  myColumns().forEach(c=>{ const d=by[c.target]; out.push([new Date(c.at).toISOString(),c.target,c.label||'',c.numbers.join(' '),d&&PR?PR.hits(c.numbers,d.numbers):''].map(csvCell).join(',')); });
+  download('on-numara-kolonlarim.csv','\ufeff'+out.join('\n')+'\n','text/csv;charset=utf-8'); });
 $('mypredform').addEventListener('submit',ev=>{ ev.preventDefault(); if(!state||!PR)return setMsg('mypredstatus','Tahmin modülü yüklenemedi.','error');
   let lo,hi; try{ [lo,hi]=PR.checkPool($('mylo').value,$('myhi').value); }catch(e){ return setMsg('mypredstatus',e.message,'error'); }
   const target=nextDrawDay(); if(!target)return setMsg('mypredstatus','Sıradaki çekiliş günü bulunamadı.','error');
@@ -442,7 +461,10 @@ function renderSystem(){
     metric('Bu yıl nominal eksik',nf.format((Q.current_year_nominal_missing||[]).length),'Pzt/Cuma takvimine göre'),
     metric('Çelişkili kayıt',nf.format((Q.conflicted||[]).length)));
   const swState=!('serviceWorker' in navigator)?'Tarayıcı desteklemiyor':MODE!=='static'?'Yerel uygulamada kapalı':navigator.serviceWorker.controller?'Etkin':'Kuruluyor veya kapalı';
-  kv('systemkv',[['Bağlantı',navigator.onLine?'Çevrimiçi':'Çevrimdışı'],['Çevrimdışı destek',swState],['Veri seti özeti',state.dataset_sha256?String(state.dataset_sha256).slice(0,16)+'…':null],['Bu yıl eksik tarihler',(Q.current_year_nominal_missing||[]).slice(-6).map(shortDate).join(', ')||'Yok'],['Takvim notu','Nominal Pazartesi/Cuma takvimi; iptal ve resmî tatiller doğrulanmadı.']]);
+  kv('systemkv',[['Bağlantı',navigator.onLine?'Çevrimiçi':'Çevrimdışı'],['Çevrimdışı destek',swState],['Veri seti özeti',state.dataset_sha256?String(state.dataset_sha256).slice(0,16)+'…':null],['Bu yıl eksik tarihler',(Q.current_year_nominal_missing||[]).slice(-6).map(shortDate).join(', ')||'Yok'],['Takvim notu','Nominal Pazartesi/Cuma takvimi; iptal ve resmî tatiller doğrulanmadı.'],
+    ['Otomatik güncelleme','Her gece 04:45; Pazartesi ve Cuma 22:30 ve 00:00 (İstanbul). GitHub zamanlaması birkaç dakika kayabilir.'],
+    ['Sıradaki otomatik güncelleme',(()=>{ const t=nextAutoUpdate(); return t?t.toLocaleString('tr-TR',{dateStyle:'short',timeStyle:'short',timeZone:'Europe/Istanbul'}):null; })()],
+    ['Tahmin kayıt defteri',state.predictions?nf.format(state.predictions.record_count||0)+' kolon · zincir '+(state.predictions.chain_verified?'doğrulandı':'doğrulanamadı')+' · son kayıt '+String(state.predictions.chain_head||'').slice(0,12)+'…':null]]);
 }
 
 /* ---------- offline support and updates (static hosting only) ---------- */

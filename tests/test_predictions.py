@@ -44,6 +44,14 @@ class Methods(unittest.TestCase):
             band = pool[b * size // 5:(b + 1) * size // 5]
             self.assertEqual(sum(x in band for x in col), 2)
 
+    def test_ortak_comes_from_the_four_methods(self):
+        cols = pe.predict(self.rows, '2099-01-02')[0]
+        union = set().union(*(cols[m] for m in ('sicak', 'egilim', 'gecikme', 'dengeli')))
+        if len(union) >= 10:
+            self.assertTrue(set(cols['ortak']) <= union)
+        votes = {x: sum(x in cols[m] for m in ('sicak', 'egilim', 'gecikme', 'dengeli')) for x in range(5, 42)}
+        self.assertGreaterEqual(min(votes[x] for x in cols['ortak']), max(votes[x] for x in range(5, 42) if x not in cols['ortak']))
+
     def test_range_validation(self):
         for lo, hi in ((0, 41), (5, 81), (41, 5), (5, 13)):
             with self.assertRaises(ValueError):
@@ -80,7 +88,7 @@ class Ledger(unittest.TestCase):
     def test_append_is_idempotent_and_chained(self):
         led = {'version': pe.VERSION, 'records': []}; now = self.at(self.last + dt.timedelta(days=1), 9)
         added = pe.append_for_next(led, self.rows, now, 'x' * 64)
-        self.assertEqual(len(added), 5)
+        self.assertEqual(len(added), len(pe.METHOD_ORDER))
         self.assertEqual(pe.append_for_next(led, self.rows, now, 'x' * 64), [])
         self.assertTrue(pe.verify_chain(led))
         self.assertTrue(all(r['train_last_day'] < r['target_day'] for r in led['records']))
@@ -112,16 +120,35 @@ class Ledger(unittest.TestCase):
         draw = dict(day=target, numbers=sorted(added[0]['numbers'] + [x for x in range(42, 81)][:12]), status='SINGLE_SOURCE')
         recs, live = pe.evaluate_ledger(led, self.rows + [draw])
         self.assertEqual(recs[0]['hits'], 10); self.assertTrue(recs[0]['prize_tier'])
-        self.assertEqual(sum(s['n'] for s in live), 5)
+        self.assertEqual(sum(s['n'] for s in live), len(pe.METHOD_ORDER))
 
     def test_update_script_writes_once(self):
         tmp = pathlib.Path(tempfile.mkdtemp()); ledger = tmp / 'p.json'
         cmd = [sys.executable, str(ROOT / 'scripts' / 'update_predictions.py'), '--ledger', str(ledger), '--now', '2099-01-01T06:00:00+00:00']
         out1 = subprocess.run(cmd, capture_output=True, text=True, check=True).stdout
-        self.assertIn('Recorded 5 columns', out1)
+        self.assertIn(f'Recorded {len(pe.METHOD_ORDER)} columns', out1)
         out2 = subprocess.run(cmd, capture_output=True, text=True, check=True).stdout
         self.assertIn('unchanged', out2)
         pe.verify_chain(json.loads(ledger.read_text()))
+        shutil.rmtree(tmp)
+
+    def test_missed_draws_are_listed(self):
+        led = {'version': pe.VERSION, 'records': []}
+        rows = self.rows[:-3]
+        pe.append_for_next(led, rows, self.at(dt.date.fromisoformat(rows[-1]['day']) + dt.timedelta(days=1), 9), 'x' * 64)
+        st = pe.state(self.rows, led, now=self.at(self.last + dt.timedelta(days=1), 9))
+        recorded = led['records'][0]['target_day']
+        self.assertEqual(st['missed'], [r['day'] for r in self.rows[-3:] if r['day'] != recorded])
+
+    def test_update_script_falls_back_to_state_json(self):
+        tmp = pathlib.Path(tempfile.mkdtemp()); ledger = tmp / 'p.json'; state = tmp / 'state.json'
+        state.write_text(json.dumps({'draws': self.rows}))
+        cmd = [sys.executable, str(ROOT / 'scripts' / 'update_predictions.py'), '--ledger', str(ledger), '--state-url', state.as_uri(),
+               '--now', (self.at(self.last + dt.timedelta(days=1), 9)).isoformat()]
+        out = subprocess.run(cmd, capture_output=True, text=True, check=True).stdout
+        self.assertIn('Recorded', out); self.assertIn('state.json', out)
+        recs = json.loads(ledger.read_text())['records']
+        self.assertEqual(recs[0]['train_last_day'], self.rows[-1]['day'])
         shutil.rmtree(tmp)
 
     def test_committed_ledger_is_valid(self):
