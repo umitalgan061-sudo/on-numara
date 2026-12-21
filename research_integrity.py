@@ -16,7 +16,7 @@ def coverage(rows):
             limit=min(dt.date(year,12,31),end)
             cursor=dt.date(year,1,1); dates=[]
             while cursor<=limit:
-                if cursor.weekday() in (0,4):dates.append(cursor.isoformat())
+                if cursor.weekday() in (0,4) and (cursor<end or cursor.isoformat() in {r['day'] for r in rs}):dates.append(cursor.isoformat())
                 cursor+=dt.timedelta(days=1)
         gaps=sorted(set(dates or [])-{r['day'] for r in rs}) if dates is not None else None
         result.append(dict(year=year,found=len(rs),verified=sum(statuses[k] for k in VERIFIED),single=statuses['SINGLE_SOURCE'],pending=statuses['PENDING_VERIFICATION'],conflicted=statuses['CONFLICTED'],expected_nominal=len(dates) if dates is not None else None,nominal_missing=len(gaps) if gaps is not None else None,nominal_coverage=(len(dates)-len(gaps))/len(dates) if dates else None,calendar_basis='Mon/Fri nominal; not verified cancellations' if dates is not None else 'Historical calendar not independently verified'))
