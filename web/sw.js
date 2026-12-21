@@ -18,5 +18,10 @@ self.addEventListener('fetch',event=>{
   event.respondWith(fresh.then(res=>{
     if(res.ok&&res.type==='basic'){const copy=res.clone();caches.open(CACHE).then(cache=>cache.put(req,copy));}
     return res;
-  }).catch(()=>caches.match(req,{ignoreSearch:true}).then(hit=>{\n    const cached=hit||(req.mode==='navigate'?null:null);\n    if(cached){ const headers=new Headers(cached.headers); headers.set('X-On-Numara-Offline','true'); return new Response(cached.body,{status:cached.status,statusText:cached.statusText,headers}); }\n    if(req.mode==='navigate')return caches.match('index.html').then(page=>{ if(!page)return Response.error(); const headers=new Headers(page.headers); headers.set('X-On-Numara-Offline','true'); return new Response(page.body,{status:page.status,statusText:page.statusText,headers}); });\n    return Response.error();\n  })));
+  }).catch(()=>caches.match(req,{ignoreSearch:true}).then(hit=>{
+    const cached=hit;
+    if(cached){ const headers=new Headers(cached.headers); headers.set('X-On-Numara-Offline','true'); return new Response(cached.body,{status:cached.status,statusText:cached.statusText,headers}); }
+    if(req.mode==='navigate')return caches.match('index.html').then(page=>{ if(!page)return Response.error(); const headers=new Headers(page.headers); headers.set('X-On-Numara-Offline','true'); return new Response(page.body,{status:page.status,statusText:page.statusText,headers}); });
+    return Response.error();
+  })));
 });
