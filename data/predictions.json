@@ -135,6 +135,142 @@
    "train_last_day": "2026-12-18",
    "data_sha256": "1ee4e427a8520ac21c68f195778ff628f6ae69ea89b736703276cf167c798d59",
    "id": "ecd958fbce19462c7a45af03022975291fe3f2f1dec9992bbc19f74c8f68488a"
+  },
+  {
+   "prev": "ecd958fbce19462c7a45af03022975291fe3f2f1dec9992bbc19f74c8f68488a",
+   "created_at": "2026-12-21T15:31:00+03:00",
+   "target_day": "2026-12-21",
+   "method": "soguk",
+   "method_version": "tahmin-v2",
+   "pool": [
+    5,
+    41
+   ],
+   "numbers": [
+    11,
+    15,
+    19,
+    22,
+    23,
+    26,
+    30,
+    33,
+    35,
+    36
+   ],
+   "train_n": 1193,
+   "train_last_day": "2026-12-18",
+   "data_sha256": "1ee4e427a8520ac21c68f195778ff628f6ae69ea89b736703276cf167c798d59",
+   "id": "72b012fcc3e0775958e2e41205786070ac6ad7b714515bae49ae04cd3fba795e"
+  },
+  {
+   "prev": "72b012fcc3e0775958e2e41205786070ac6ad7b714515bae49ae04cd3fba795e",
+   "created_at": "2026-12-21T15:31:00+03:00",
+   "target_day": "2026-12-21",
+   "method": "uzun",
+   "method_version": "tahmin-v2",
+   "pool": [
+    5,
+    41
+   ],
+   "numbers": [
+    12,
+    16,
+    18,
+    21,
+    27,
+    28,
+    32,
+    34,
+    35,
+    38
+   ],
+   "train_n": 1193,
+   "train_last_day": "2026-12-18",
+   "data_sha256": "1ee4e427a8520ac21c68f195778ff628f6ae69ea89b736703276cf167c798d59",
+   "id": "398eeed50642904021e10ae091785bae3d106a03f21aed4e53b5272db28089a3"
+  },
+  {
+   "prev": "398eeed50642904021e10ae091785bae3d106a03f21aed4e53b5272db28089a3",
+   "created_at": "2026-12-21T15:31:00+03:00",
+   "target_day": "2026-12-21",
+   "method": "tekrar",
+   "method_version": "tahmin-v2",
+   "pool": [
+    5,
+    41
+   ],
+   "numbers": [
+    6,
+    9,
+    14,
+    15,
+    17,
+    20,
+    26,
+    32,
+    34,
+    41
+   ],
+   "train_n": 1193,
+   "train_last_day": "2026-12-18",
+   "data_sha256": "1ee4e427a8520ac21c68f195778ff628f6ae69ea89b736703276cf167c798d59",
+   "id": "dfd3fa9799867a70e12eecfc33ad65d3e1e446f9c486f9a4ced1b17105a81ca9"
+  },
+  {
+   "prev": "dfd3fa9799867a70e12eecfc33ad65d3e1e446f9c486f9a4ced1b17105a81ca9",
+   "created_at": "2026-12-21T15:31:00+03:00",
+   "target_day": "2026-12-21",
+   "method": "karma",
+   "method_version": "tahmin-v2",
+   "pool": [
+    5,
+    41
+   ],
+   "numbers": [
+    5,
+    12,
+    16,
+    18,
+    20,
+    21,
+    28,
+    31,
+    36,
+    37
+   ],
+   "train_n": 1193,
+   "train_last_day": "2026-12-18",
+   "data_sha256": "1ee4e427a8520ac21c68f195778ff628f6ae69ea89b736703276cf167c798d59",
+   "id": "b095c6b13d18b79002a2405c589ea42dd7a1a4a00b2a0651cd928ac5e487aa56"
+  },
+  {
+   "prev": "b095c6b13d18b79002a2405c589ea42dd7a1a4a00b2a0651cd928ac5e487aa56",
+   "created_at": "2026-12-21T15:31:00+03:00",
+   "target_day": "2026-12-21",
+   "method": "uyarlamali",
+   "method_version": "tahmin-v2",
+   "pool": [
+    5,
+    41
+   ],
+   "numbers": [
+    6,
+    9,
+    14,
+    15,
+    17,
+    20,
+    26,
+    32,
+    34,
+    41
+   ],
+   "train_n": 1193,
+   "train_last_day": "2026-12-18",
+   "data_sha256": "1ee4e427a8520ac21c68f195778ff628f6ae69ea89b736703276cf167c798d59",
+   "chosen": "tekrar",
+   "id": "5e6259285c0f3ec52445846de9beefe521fe3fcbdf1e459957a3462728773db9"
   }
  ]
 }
