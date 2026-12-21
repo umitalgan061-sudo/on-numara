@@ -24,7 +24,7 @@ jobs:
       - run: python scripts/build_hosting.py
       - run: python scripts/quality_gate.py
       - run: python scripts/verify_workbook.py
-      - run: python -c "import json, pathlib, zipfile; p=pathlib.Path('public'); s=json.loads((p/'state.json').read_text()); assert len(s['draws'])>=13; assert 0<=s['verified']<=len(s['draws']); assert s['pool']['summary']['size']==37; pr=s['predictions']; assert pr['version']=='tahmin-v1' and pr['pool']==[5,41]; assert pr['preview'] or pr['pending']; assert len(pr['retrospective']['summary'])==5; assert 'missed' in pr; assert zipfile.is_zipfile(p/'On_Numara_Master_Database.xlsx'); assert '__TOKEN__' not in (p/'index.html').read_text(); assert 'data-mode=\"static\"' in (p/'index.html').read_text(); assert all((p/f).exists() for f in ('sw.js','manifest.webmanifest','icon.svg','predict.js','app.js','mc-worker.js'))"
+      - run: python -c "import json, pathlib, zipfile; p=pathlib.Path('public'); s=json.loads((p/'state.json').read_text()); assert len(s['draws'])>=13; assert 0<=s['verified']<=len(s['draws']); assert s['pool']['summary']['size']==37; pr=s['predictions']; assert pr['version']=='tahmin-v2' and pr['pool']==[5,41] and len(pr['order'])==10 and (pr['adaptive'] is None or pr['adaptive']['chosen'] in pr['order']); assert pr['preview'] or pr['pending']; assert len(pr['retrospective']['summary'])==10; assert 'missed' in pr; assert zipfile.is_zipfile(p/'On_Numara_Master_Database.xlsx'); assert '__TOKEN__' not in (p/'index.html').read_text(); assert 'data-mode=\"static\"' in (p/'index.html').read_text(); assert all((p/f).exists() for f in ('sw.js','manifest.webmanifest','icon.svg','predict.js','app.js','mc-worker.js'))"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -46,6 +46,22 @@ jobs:
               page.on('pageerror', e => errors.push(e.message));
               page.on('console', m => { if (m.type()==='error' || (m.type()==='warning' && m.text().includes('Bölüm'))) errors.push(m.text()); });
               await page.goto('http://localhost:8765/');
+              // Simple view first: report, ten columns, help; advanced sections stay hidden until asked for.
+              await page.locator('#reportlist li b').first().waitFor();
+              assert.ok(await page.locator('#reportlist li').count()>=4);
+              assert.equal(await page.locator('#analiz').isVisible(),false);
+              assert.equal(await page.locator('#olasilik').isVisible(),false);
+              assert.equal(await page.locator('#yardim').isVisible(),true);
+              assert.equal(await page.locator('#methodhelp dt').count(),10);
+              // The adaptive choice is explained whenever the columns on screen include the adaptive method (tahmin-v2).
+              const shown = await page.locator('#predcols .predcol').count();
+              assert.equal(await page.locator('#predadaptive').isVisible(), shown===10);
+              if (shown===10) assert.match(await page.locator('#predadaptive').innerText(),/Kendini güncelleyen/);
+              assert.ok(await page.locator('#predcols .predcol .desc').count()>=5);
+              assert.equal(await page.locator('#advtoggle').getAttribute('aria-pressed'),'false');
+              await page.click('#advtoggle');
+              assert.equal(await page.locator('#advtoggle').getAttribute('aria-pressed'),'true');
+              assert.equal(await page.evaluate(()=>localStorage.getItem('on-numara-adv')),'1');
               await page.locator('#recentrows tr').first().waitFor();
               assert.equal(await page.locator('#recentrows tr').count(),80);
               assert.equal(await page.locator('#recentwindow option').count(),26);
@@ -81,13 +97,14 @@ jobs:
               const cardsVisible = await page.locator('#archivecards').isVisible();
               assert.equal(cardsVisible, vp.name==='mobile');
               // Prediction centre: next draw columns, report cards, own range, saved columns, column analysis.
-              assert.equal(await page.locator('#predcols .predcol').count(),5);
-              for (let i=0;i<5;i++) {
+              const ncols = await page.locator('#predcols .predcol').count();
+              assert.ok(ncols===5 || ncols===10, 'columns: '+ncols);  // 5 for the 21.12.2026 v1 record, 10 from tahmin-v2 on
+              for (let i=0;i<ncols;i++) {
                 const nums = (await page.locator('#predcols .predcol').nth(i).locator('.ball').allInnerTexts()).map(Number);
                 assert.equal(nums.length,10); assert.equal(new Set(nums).size,10); assert.ok(nums.every(n=>n>=5&&n<=41));
               }
               // Copy, shared numbers, latest scored block, overview summary, accessible column labels.
-              assert.equal(await page.locator('#predcols .copybtn').count(),5);
+              assert.equal(await page.locator('#predcols .copybtn').count(),ncols);
               assert.match(await page.locator('#predcols .balls').first().getAttribute('aria-label'),/^Kolon: /);
               await page.context().grantPermissions(['clipboard-read','clipboard-write'],{origin:'http://localhost:8765'});
               const firstCol = (await page.locator('#predcols .predcol').first().locator('.ball').allInnerTexts()).join(' ');
@@ -98,21 +115,21 @@ jobs:
               assert.ok(await page.locator('#predconsensus > span').count()>=1);
               assert.match(await page.locator('#predlastnote').innerText(),/Henüz sonucu gelmiş|çekilişi: yöntemler/);
               assert.match(await page.locator('#predsummary').innerText(),/Tahmin merkezinde/);
-              assert.equal(await page.locator('#predretro tr').count(),5);
-              assert.equal(await page.locator('#predlive tr').count(),5);
+              assert.equal(await page.locator('#predretro tr').count(),10);
+              assert.equal(await page.locator('#predlive tr').count(),10);
               assert.match(await page.locator('#predmissed').innerText(),/defter/i);
               assert.match(await page.locator('#systemkv').innerText(),/Sıradaki otomatik güncelleme/);
               assert.equal(await page.locator('#predcsv').count(),1);
               await page.fill('#mylo','20'); await page.fill('#myhi','60');
               await page.click('#mypredform button[type=submit]');
-              assert.equal(await page.locator('#mypredcols .predcol').count(),5);
+              assert.equal(await page.locator('#mypredcols .predcol').count(),10);
               const mine = (await page.locator('#mypredcols .predcol .ball').allInnerTexts()).map(Number);
-              assert.equal(mine.length,50); assert.ok(mine.every(n=>n>=20&&n<=60));
+              assert.equal(mine.length,100); assert.ok(mine.every(n=>n>=20&&n<=60));
               await page.click('#mypredsave');
-              assert.equal(await page.locator('#mycolrows tr').count(),5);
+              assert.equal(await page.locator('#mycolrows tr').count(),10);
               await page.click('#myretro');
               await page.locator('#myretrowrap').waitFor({state:'visible'});
-              assert.equal(await page.locator('#myretrorows tr').count(),5);
+              assert.equal(await page.locator('#myretrorows tr').count(),10);
               await page.fill('#mylo','40'); await page.fill('#myhi','45');
               await page.click('#mypredform button[type=submit]');
               assert.match(await page.locator('#mypredstatus').innerText(),/en az 10/);

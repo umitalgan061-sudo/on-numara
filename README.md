@@ -1,4 +1,4 @@
-# On Numara — Araştırma Laboratuvarı 10.3
+# On Numara — Araştırma Laboratuvarı 10.4
 
 On Numara çekilişleri için otomatik güncellenen arşiv, 5–41 aralığında tahmin kolonları ve bunların kayıtlı karnesi, betimleyici istatistik, olasılık, Monte Carlo, kombinasyon ve walk-forward backtesting platformu. Bahis veya kupon işlemi yoktur; kazanma garantisi veya tahmin üstünlüğü iddia edilmez. Adil çekilişlerde geçmiş sonuçlar gelecekteki sonuçları öngörmez.
 
@@ -16,7 +16,7 @@ On Numara çekilişleri için otomatik güncellenen arşiv, 5–41 aralığında
 | Backtesting | Genişleyen ve kayan pencereli walk-forward, sızıntı koruması, Holm. Keşifsel veride hiçbir yöntem tekdüze referansı geçmedi. |
 | Yapay zekâ | Model kaydı ve eğitim kapısı; doğrulanmış veri olmadığı için model eğitilmedi. Ağır kütüphaneler bağımlılık değildir. |
 | Hafıza | Değiştirilemez deney kaydı (SQLite); Hosting yayın sürümünün kaydını gösterir. |
-| Tahmin merkezi | Her çekilişten önce beş yöntemle 5–41 aralığından 10 sayılık kolon; `data/predictions.json` içinde zincirleme SHA-256 ile değiştirilemez kayıt; çekiliş sonrası isabet analizi, canlı karne ve son 200 çekilişlik geriye dönük karne. Tarayıcıda istenen aralıkla kolon üretme, cihazda kaydetme ve herhangi bir kolonu geçmişte analiz etme. |
+| Tahmin merkezi | Her çekilişten önce 10 yöntemle (biri son 30 çekilişte en iyi yöntemi izleyen, kendini güncelleyen yöntem) 5–41 aralığından 10 kolon; otomatik düz Türkçe çekiliş raporu; sade görünüm ve "Gelişmiş analizler" düğmesi; `data/predictions.json` içinde zincirleme SHA-256 ile değiştirilemez kayıt; çekiliş sonrası isabet analizi, canlı karne ve son 200 çekilişlik geriye dönük karne. Tarayıcıda istenen aralıkla kolon üretme, cihazda kaydetme ve herhangi bir kolonu geçmişte analiz etme. |
 | Canlı veri | GitHub Actions açık CSV'yi (3 denemeyle) her gece, Pazartesi/Cuma öğlen (kolon kaydı güvenlik turu) ve akşam iki kez çeker, tahmin kaydını günceller ve yayınlar. Defterin yalnızca sona eklendiği her PR, push ve yayında denetlenir. |
 | Yedek kayıt | Açık CSV'ye ulaşılamazsa kolonlar canlı sitedeki son arşiv kopyasıyla yine çekilişten önce kaydedilir; yayın yapılmaz, iş akışı hata verir. Kaydedilemeyen çekilişler sitede listelenir. |
 | Erişilebilirlik | CI'daki gerçek tarayıcı testinde axe-core (WCAG 2.1 A/AA) telefon ve masaüstünde çalışır; ciddi ve kritik bulgu yayını durdurur. |
@@ -42,7 +42,7 @@ Tarihsel kurtarma (yalnızca inceleme çıktısı): Actions → Historical recov
 Lotobak açık veri (CC BY 4.0) https://www.lotobak.com.tr/veri/ ; Lotobak tarihsel arşiv (MPİ türevi); resmî kurallar https://www.millipiyangoonline.com/on-numara/kurallar . Kaynak eşleşmesi bağımsız doğrulama değildir.
 
 ## Belgeler
-`docs/ON_NUMARA_10_2_PLAN.md` (10.2 geliştirme planı), `docs/ON_NUMARA_10_AUDIT.md`, `_ARCHITECTURE`, `_ROADMAP`, `_DATA_QUALITY`, `_AI_MODELS`, `_BACKTESTING`, `_SECURITY`, `_TEST_REPORT`, `_RELEASE`. Önceki sürüm notları `docs/ON_NUMARA_RELEASE_STATUS.md` içindedir.
+`docs/ON_NUMARA_10_4_PLAN.md` (10.4 planı), `docs/ON_NUMARA_10_2_PLAN.md` (10.2 planı), `docs/ON_NUMARA_10_AUDIT.md`, `_ARCHITECTURE`, `_ROADMAP`, `_DATA_QUALITY`, `_AI_MODELS`, `_BACKTESTING`, `_SECURITY`, `_TEST_REPORT`, `_RELEASE`. Önceki sürüm notları `docs/ON_NUMARA_RELEASE_STATUS.md` içindedir.
 
 ## 5–41 araştırma havuzu
 Araştırma ve tarihsel çekilişler 1–80 olarak korunur. Yerel deney motoru 10 farklı, sıralı 10 sayılık kümeyi yalnızca 5–41 aralığında üretir; önceki deneyler silinmez. Havuz tercihi sabit bir kolonun teorik kazanma olasılığını artırmaz.
