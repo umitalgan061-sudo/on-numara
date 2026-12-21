@@ -43,6 +43,20 @@ class StaticPageTests(unittest.TestCase):
         self.assertIn('Kazanma garantisi sunmaz',self.html)
         self.assertIn('olasılığını artırmaz',self.html)
 
+    def test_metadata_noscript_and_legacy_download_routes(self):
+        import json
+        out=self.build(self.html)
+        for required in ('<noscript>', 'rel="canonical"', 'property="og:url"', 'name="twitter:card"', 'name="robots"', 'aria-expanded="false"', 'aria-controls="advanced-sections"', 'id="advanced-sections"', 'id="frekans"', 'id="istatistik"'):
+            self.assertIn(required,out)
+        config=json.loads((ROOT/'firebase.json').read_text(encoding='utf8'))['hosting']
+        rewrites={r['source']:r['destination'] for r in config.get('rewrites',[])}
+        self.assertEqual(rewrites.get('/api/state'),'/state.json')
+        self.assertEqual(rewrites.get('/excel'),'/On_Numara_Master_Database.xlsx')
+        headers={h['source']:{x['key']:x['value'] for x in h['headers']} for h in config['headers']}
+        self.assertEqual(headers['/api/state']['Content-Type'],'application/json; charset=utf-8')
+        self.assertIn('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',headers['/excel']['Content-Type'])
+        self.assertIn('YEDAM',out)
+
     def test_pwa_assets_exist(self):
         import json
         manifest=json.loads((ROOT/'web'/'manifest.webmanifest').read_text(encoding='utf8'))
