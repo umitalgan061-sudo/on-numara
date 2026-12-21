@@ -57,6 +57,12 @@ class StaticPageTests(unittest.TestCase):
         self.assertIn('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',headers['/excel']['Content-Type'])
         self.assertIn('YEDAM',out)
 
+    def test_every_data_table_has_accessible_caption(self):
+        out=self.build(self.html)
+        self.assertEqual(len(re.findall(r'<table\\b',out)),len(re.findall(r'<caption\\b',out)))
+        self.assertGreaterEqual(len(re.findall(r'<caption\\b',out)),20)
+        self.assertEqual(len(re.findall(r'<th\\b',out)),len(re.findall(r'<th[^>]*scope=',out)))
+
     def test_pwa_assets_exist(self):
         import json
         manifest=json.loads((ROOT/'web'/'manifest.webmanifest').read_text(encoding='utf8'))
