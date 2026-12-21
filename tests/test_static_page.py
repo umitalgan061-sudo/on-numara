@@ -59,9 +59,9 @@ class StaticPageTests(unittest.TestCase):
 
     def test_every_data_table_has_accessible_caption(self):
         out=self.build(self.html)
-        self.assertEqual(len(re.findall(r'<table\\b',out)),len(re.findall(r'<caption\\b',out)))
-        self.assertGreaterEqual(len(re.findall(r'<caption\\b',out)),20)
-        self.assertEqual(len(re.findall(r'<th\\b',out)),len(re.findall(r'<th[^>]*scope=',out)))
+        self.assertEqual(len(re.findall(r'<table\b',out)),len(re.findall(r'<caption\b',out)))
+        self.assertGreaterEqual(len(re.findall(r'<caption\b',out)),20)
+        self.assertEqual(len(re.findall(r'<th\b',out)),len(re.findall(r'<th[^>]*scope=',out)))
 
     def test_pwa_assets_exist(self):
         import json
