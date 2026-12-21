@@ -39,13 +39,23 @@ function isValidDraw(r,t){ return r&&validDay(r.day)&&r.day<=t&&VALID_STATUSES.i
 let validCache=null;
 function validDraws(){ if(!validCache){ const t=today(); validCache=(state.draws||[]).filter(r=>isValidDraw(r,t)).sort((a,b)=>a.day.localeCompare(b.day)); } return validCache; }
 function nextNominal(fromDay){ let d=fromDay; for(let i=0;i<8;i++){ const w=utc(d).getUTCDay(); if(w===1||w===5)return d; d=addDays(d,1); } return null; }
+function hexRGB(v){ const m=String(v).trim().match(/^#([0-9a-f]{6})$/i); return m?[0,2,4].map(i=>parseInt(m[1].slice(i,i+2),16)):null; }
+function lum(c){ const f=x=>{ x/=255; return x<=0.03928?x/12.92:Math.pow((x+0.055)/1.055,2.4); }; return 0.2126*f(c[0])+0.7152*f(c[1])+0.0722*f(c[2]); }
+function contrast(a,b){ const x=lum(a),y=lum(b); return (Math.max(x,y)+0.05)/(Math.min(x,y)+0.05); }
+/* Mix a theme colour into the card colour and pick the text colour with the higher contrast (WCAG). */
+function mixColor(varName,percent){ const cs=getComputedStyle(root), a=hexRGB(cs.getPropertyValue(varName)), b=hexRGB(cs.getPropertyValue('--card2')); if(!a||!b)return null;
+  const t=percent/100, c=a.map((v,i)=>Math.round(v*t+b[i]*(1-t))), dark=[20,32,51], light=[255,255,255];
+  return {css:`rgb(${c.join(',')})`,text:contrast(c,dark)>=contrast(c,light)?'#142033':'#ffffff'}; }
 function wilson(k,n){ if(!n)return null; const z=1.96,p=k/n,den=1+z*z/n,c=(p+z*z/(2*n))/den,h=z*Math.sqrt(p*(1-p)/n+z*z/(4*n*n))/den; return [Math.max(0,c-h),Math.min(1,c+h)]; }
+
+/* ---------- keyboard access to scrollable tables and charts ---------- */
+document.querySelectorAll('.scroll,.chart').forEach(e=>{ if(!e.hasAttribute('tabindex'))e.tabIndex=0; });
 
 /* ---------- theme ---------- */
 function applyTheme(t){ root.dataset.theme=t; const b=$('theme'); b.textContent=t==='dark'?'☀':'☾'; b.setAttribute('aria-label',t==='dark'?'Açık temaya geç':'Koyu temaya geç'); const m=document.querySelector('meta[name=theme-color]'); if(m)m.content=t==='dark'?'#0b1422':'#f4f6fa'; }
 let savedTheme=null; try{ savedTheme=localStorage.getItem('on-numara-theme'); }catch(e){}
 applyTheme(savedTheme==='light'||savedTheme==='dark'?savedTheme:(window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'));
-$('theme').addEventListener('click',()=>{ const t=root.dataset.theme==='dark'?'light':'dark'; applyTheme(t); try{localStorage.setItem('on-numara-theme',t)}catch(e){} });
+$('theme').addEventListener('click',()=>{ const t=root.dataset.theme==='dark'?'light':'dark'; applyTheme(t); try{localStorage.setItem('on-numara-theme',t)}catch(e){} if(state)try{ renderRecent(); }catch(e){} });
 
 /* ---------- nav highlight ---------- */
 const navLinks=[...document.querySelectorAll('nav.tabs a')];
@@ -98,8 +108,8 @@ function renderRecent(){
   for(const r of d)for(const x of r.numbers){ stats[x-1].count++; stats[x-1].last=r.day; }
   stats.forEach(s=>{ if(n){ s.p=s.count/n; s.ci=wilson(s.count,n); } });
   $('heat').replaceChildren(...stats.map(s=>{ const b=el('button'); b.type='button'; b.append(el('b',s.n),el('span',n?s.count:'—'));
-    if(n){ const dev=Math.max(-1,Math.min(1,(s.p-EXPECTED)/EXPECTED)); const strength=Math.round(Math.abs(dev)*75); if(strength>=6){ b.style.background=dev>0?`color-mix(in srgb,var(--gold2) ${strength}%,var(--card2))`:`color-mix(in srgb,var(--info) ${Math.round(strength*.75)}%,var(--card2))`; if(dev>0&&strength>45)b.style.color='#142033'; } }
-    b.setAttribute('aria-label',s.n+' numara: '+(n?s.count+' çekilişte, '+pct(s.p):'veri yok')); b.setAttribute('aria-pressed',String(selectedNumber===s.n)); b.title=n?(s.n+': '+s.count+' kez · '+pct(s.p)):String(s.n);
+    if(n){ const dev=Math.max(-1,Math.min(1,(s.p-EXPECTED)/EXPECTED)); const strength=Math.round(Math.abs(dev)*75); if(strength>=6){ const bg=mixColor(dev>0?'--gold2':'--info',dev>0?strength:Math.round(strength*.75)); if(bg){ b.style.background=bg.css; b.style.color=bg.text; } } }
+    b.append(el('span',' numara: '+(n?s.count+' çekilişte, '+pct(s.p):'veri yok'),'sr')); b.setAttribute('aria-pressed',String(selectedNumber===s.n)); b.title=n?(s.n+': '+s.count+' kez · '+pct(s.p)):String(s.n);
     b.addEventListener('click',()=>{ selectedNumber=selectedNumber===s.n?null:s.n; $('archivequery').value=selectedNumber?String(selectedNumber):''; page=0; renderArchive(); renderRecent(); if(selectedNumber)$('arsiv').scrollIntoView(); });
     return b; }));
   const sorted=[...stats].sort((a,b)=>{ let va=a[sortKey],vb=b[sortKey]; if(va==null&&vb==null)return a.n-b.n; if(va==null)return 1; if(vb==null)return -1; return (va<vb?-1:va>vb?1:a.n-b.n)*sortDir; });
@@ -259,7 +269,7 @@ function copyText(text,btn){
   const done=ok=>{ $('copystatus').textContent=ok?'Kolon panoya kopyalandı: '+text:'Kopyalanamadı; sayıları seçip elle kopyalayabilirsin: '+text; if(btn){ const old=btn.dataset.label||btn.textContent; btn.dataset.label=old; btn.textContent=ok?'Kopyalandı':'Kopyalanamadı'; setTimeout(()=>{ btn.textContent=old; },1600); } };
   const fallback=()=>{ try{ const t=el('textarea'); t.value=text; t.setAttribute('readonly',''); t.style.position='fixed'; t.style.opacity='0'; document.body.append(t); t.select(); const ok=document.execCommand('copy'); t.remove(); done(ok); }catch(e){ done(false); } };
   if(navigator.clipboard&&window.isSecureContext)navigator.clipboard.writeText(text).then(()=>done(true),fallback); else fallback(); }
-function predCard(title,nums,extra,drawn,score){ const c=el('div',null,'predcol'); const head=el('div',null,'colhead'); const h=el('h4',title); if(score)h.append(' ',el('span',score,'score')); const cp=el('button','Kopyala','copybtn'); cp.type='button'; cp.setAttribute('aria-label',title+' kolonunu kopyala'); cp.addEventListener('click',()=>copyText(nums.join(' '),cp)); head.append(h,cp); c.append(head,colBalls(nums,drawn)); if(extra)c.append(el('small',extra)); return c; }
+function predCard(title,nums,extra,drawn,score){ const c=el('div',null,'predcol'); const head=el('div',null,'colhead'); const h=el('h4',title); if(score)h.append(' ',el('span',score,'score')); const cp=el('button','Kopyala','copybtn'); cp.type='button'; cp.setAttribute('aria-label','Kopyala: '+title); cp.addEventListener('click',()=>copyText(nums.join(' '),cp)); head.append(h,cp); c.append(head,colBalls(nums,drawn)); if(extra)c.append(el('small',extra)); return c; }
 function renderConsensus(cols){ const wrap=$('predconsensuswrap'), box=$('predconsensus'); const cnt=new Map(); cols.forEach(c=>c.forEach(n=>cnt.set(n,(cnt.get(n)||0)+1)));
   const shared=[...cnt].filter(([,k])=>k>=2).sort((a,b)=>b[1]-a[1]||a[0]-b[0]);
   wrap.hidden=!cols.length; if(!cols.length)return;
@@ -295,6 +305,7 @@ function renderPredictions(){
     renderConsensus(Object.values(p.preview.columns));
   } else { $('prednext').textContent='Sıradaki çekiliş için kayıt saati ('+(p.cutoff||'18:00')+') geçti; kolonlar bir sonraki çekiliş için hazırlanacak.'; box.replaceChildren(); renderConsensus([]); }
   renderLastScored(p);
+  const miss=p.missed||[]; $('predmissed').textContent=p.ledger_start?(miss.length?'Kolonu çekilişten önce kaydedilemeyen çekilişler: '+miss.map(shortDate).join(', ')+'. Bu çekilişler karneye girmez.':'Kayıt defteri '+shortDate(p.ledger_start)+' tarihinde başladı; o günden beri kolonu kaydedilmeden geçen çekiliş yok.'):'Kayıt defteri ilk çekilişle başlayacak.';
   const by={}; validDraws().forEach(r=>by[r.day]=r);
   const recs=(p.records||[]).filter(r=>r.status!=='PENDING').slice(0,60);
   rowsOf($('predrows'),recs.length?recs.map(r=>[shortDate(r.target_day),methodName(r.method),colBalls(r.numbers,by[r.target_day]&&by[r.target_day].numbers),{v:r.hits==null?'—':r.hits+' / 10',c:'num'+(r.prize_tier?' good':'')},(PSTATUS[r.status]||r.status)+(r.prize_tier?' · ikramiye kademesi':'')]):[[ 'Henüz sonuçlanmış kayıt yok. İlk kayıtlı kolonlar çekiliş sonucu arşive girince burada değerlendirilir.','','','','' ]]);
@@ -315,6 +326,14 @@ function renderMyColumns(){
   rowsOf($('mycolrows'),cols.length?cols.map(c=>{ const d=by[c.target]; const h=d&&PR?PR.hits(c.numbers,d.numbers):null; const del=el('button','Sil','btn ghost'); del.type='button'; del.addEventListener('click',()=>{ saveMyColumns(myColumns().filter(x=>x.id!==c.id)); renderMyColumns(); });
     return [new Date(c.at).toLocaleString('tr-TR',{dateStyle:'short',timeStyle:'short'})+' · '+(c.label||''),shortDate(c.target),colBalls(c.numbers,d&&d.numbers),h==null?'Çekiliş bekleniyor':h+' / 10'+(PRIZE_TIERS.includes(h)?' · ikramiye kademesi':''),del]; }):[[ 'Kayıtlı kolonun yok.','','','','' ]]);
 }
+$('predcsv').addEventListener('click',()=>{ const p=state&&state.predictions; if(!p)return; const out=['hedef,yontem,kolon,durum,isabet,ikramiye_kademesi,kayit_zamani,egitim_son_cekilis,kayit_kimligi'];
+  (p.records||[]).forEach(r=>out.push([r.target_day,methodName(r.method),r.numbers.join(' '),PSTATUS[r.status]||r.status,r.hits??'',r.prize_tier?'evet':(r.hits==null?'':'hayir'),r.created_at,r.train_last_day,r.id].map(csvCell).join(',')));
+  download('on-numara-tahmin-kayitlari.csv','\ufeff'+out.join('\n')+'\n','text/csv;charset=utf-8'); });
+$('mycsv').addEventListener('click',()=>{ const by={}; validDraws().forEach(r=>by[r.day]=r); const out=['kayit,hedef,yontem,kolon,isabet'];
+  myColumns().forEach(c=>{ const d=by[c.target]; out.push([new Date(c.at).toISOString(),c.target,c.label||'',c.numbers.join(' '),d&&PR?PR.hits(c.numbers,d.numbers):''].map(csvCell).join(',')); });
+  download('on-numara-kolonlarim.csv','\ufeff'+out.join('\n')+'\n','text/csv;charset=utf-8'); });
+function nextAutoUpdate(){ const now=new Date(); for(let d=0;d<8;d++){ const base=new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate()+d)); const w=base.getUTCDay(), slots=[[1,17]]; if(w===1||w===5)slots.push([9,17],[19,37],[21,7]);
+    for(const [h,m] of slots){ const t=new Date(base); t.setUTCHours(h,m); if(t>now)return t; } } return null; }
 $('mypredform').addEventListener('submit',ev=>{ ev.preventDefault(); if(!state||!PR)return setMsg('mypredstatus','Tahmin modülü yüklenemedi.','error');
   let lo,hi; try{ [lo,hi]=PR.checkPool($('mylo').value,$('myhi').value); }catch(e){ return setMsg('mypredstatus',e.message,'error'); }
   const target=nextDrawDay(); if(!target)return setMsg('mypredstatus','Sıradaki çekiliş günü bulunamadı.','error');
@@ -475,7 +494,10 @@ function renderSystem(){
     metric('Bu yıl nominal eksik',nf.format((Q.current_year_nominal_missing||[]).length),'Pzt/Cuma takvimine göre'),
     metric('Çelişkili kayıt',nf.format((Q.conflicted||[]).length)));
   const swState=!('serviceWorker' in navigator)?'Tarayıcı desteklemiyor':MODE!=='static'?'Yerel uygulamada kapalı':navigator.serviceWorker.controller?'Etkin':'Kuruluyor veya kapalı';
-  kv('systemkv',[['Bağlantı',navigator.onLine?'Çevrimiçi':'Çevrimdışı'],['Çevrimdışı destek',swState],['Veri seti özeti',state.dataset_sha256?String(state.dataset_sha256).slice(0,16)+'…':null],['Bu yıl eksik tarihler',(Q.current_year_nominal_missing||[]).slice(-6).map(shortDate).join(', ')||'Yok'],['Takvim notu','Nominal Pazartesi/Cuma takvimi; iptal ve resmî tatiller doğrulanmadı.']]);
+  kv('systemkv',[['Bağlantı',navigator.onLine?'Çevrimiçi':'Çevrimdışı'],['Çevrimdışı destek',swState],['Veri seti özeti',state.dataset_sha256?String(state.dataset_sha256).slice(0,16)+'…':null],['Bu yıl eksik tarihler',(Q.current_year_nominal_missing||[]).slice(-6).map(shortDate).join(', ')||'Yok'],['Takvim notu','Nominal Pazartesi/Cuma takvimi; iptal ve resmî tatiller doğrulanmadı.'],
+    ['Otomatik güncelleme','Her gece 04:17; Pazartesi ve Cuma 12:17, 22:37 ve 00:07 (İstanbul). GitHub zamanlaması birkaç dakika kayabilir.'],
+    ['Sıradaki otomatik güncelleme',(()=>{ const t=nextAutoUpdate(); return t?t.toLocaleString('tr-TR',{dateStyle:'short',timeStyle:'short',timeZone:'Europe/Istanbul'}):null; })()],
+    ['Tahmin kayıt defteri',state.predictions?nf.format(state.predictions.record_count||0)+' kolon · zincir '+(state.predictions.chain_verified?'doğrulandı':'doğrulanamadı')+' · son kayıt '+String(state.predictions.chain_head||'').slice(0,12)+'…':null]]);
 }
 
 /* ---------- offline support and updates (static hosting only) ---------- */

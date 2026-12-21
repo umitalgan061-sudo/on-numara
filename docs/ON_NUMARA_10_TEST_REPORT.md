@@ -35,3 +35,7 @@ Kaynak: yerel çalıştırma (20 Aralık 2026) ve GitHub Actions "Tests and host
 
 ## Canlı doğrulama (20.12.2026, gerçek tarayıcı)
 https://on-numara.web.app/ adresinde, 500 px ve 1280 px genişlikte: v10.0.0, 1.194 çekiliş, sağlık rozetleri, güncelleme bildirimi ve Yenile akışı, `/` adresinde güncel sayfa, keşifsel istatistik (son 30 çekiliş, 80 sayı), tarih alanlarının gizli başlaması, 100 bin denemelik Monte Carlo (0,1 sn; 11 kategorinin 10'unda teorik değer %95 aralıkta, bu beklenen rastlantı düzeyidir) ve deney geçmişine kayıt.
+
+## 10.3
+- `test_predictions.py`: kaçan çekilişlerin listelenmesi, kaynak düşükken state.json ile kayıt.
+- axe-core, CI'daki Chromium testinde 360 px ve 1280 px görünümde WCAG 2.1 A/AA kurallarıyla çalışır; ilk çalışmada bulunan kontrast, erişilebilir ad ve kaydırılabilir alan bulguları düzeltildi.

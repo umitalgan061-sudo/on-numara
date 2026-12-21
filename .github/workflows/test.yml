@@ -24,14 +24,15 @@ jobs:
       - run: python scripts/build_hosting.py
       - run: python scripts/quality_gate.py
       - run: python scripts/verify_workbook.py
-      - run: python -c "import json, pathlib, zipfile; p=pathlib.Path('public'); s=json.loads((p/'state.json').read_text()); assert len(s['draws'])>=13; assert 0<=s['verified']<=len(s['draws']); assert s['pool']['summary']['size']==37; pr=s['predictions']; assert pr['version']=='tahmin-v1' and pr['pool']==[5,41]; assert pr['preview'] or pr['pending']; assert len(pr['retrospective']['summary'])==5; assert zipfile.is_zipfile(p/'On_Numara_Master_Database.xlsx'); assert '__TOKEN__' not in (p/'index.html').read_text(); assert 'data-mode=\"static\"' in (p/'index.html').read_text(); assert all((p/f).exists() for f in ('sw.js','manifest.webmanifest','icon.svg','predict.js','app.js','mc-worker.js'))"
+      - run: python -c "import json, pathlib, zipfile; p=pathlib.Path('public'); s=json.loads((p/'state.json').read_text()); assert len(s['draws'])>=13; assert 0<=s['verified']<=len(s['draws']); assert s['pool']['summary']['size']==37; pr=s['predictions']; assert pr['version']=='tahmin-v1' and pr['pool']==[5,41]; assert pr['preview'] or pr['pending']; assert len(pr['retrospective']['summary'])==5; assert 'missed' in pr; assert zipfile.is_zipfile(p/'On_Numara_Master_Database.xlsx'); assert '__TOKEN__' not in (p/'index.html').read_text(); assert 'data-mode=\"static\"' in (p/'index.html').read_text(); assert all((p/f).exists() for f in ('sw.js','manifest.webmanifest','icon.svg','predict.js','app.js','mc-worker.js'))"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: npm install --no-save playwright
+      - run: npm install --no-save playwright axe-core
       - run: npx playwright install --with-deps chromium
       - name: Browser checks (mobile and desktop)
         run: |
+          cp node_modules/axe-core/axe.min.js public/__axe-test.js
           python -m http.server 8765 --directory public &
           mkdir -p screenshots
           node --input-type=module <<'JS'
@@ -99,6 +100,9 @@ jobs:
               assert.match(await page.locator('#predsummary').innerText(),/Tahmin merkezinde/);
               assert.equal(await page.locator('#predretro tr').count(),5);
               assert.equal(await page.locator('#predlive tr').count(),5);
+              assert.match(await page.locator('#predmissed').innerText(),/defter/i);
+              assert.match(await page.locator('#systemkv').innerText(),/Sıradaki otomatik güncelleme/);
+              assert.equal(await page.locator('#predcsv').count(),1);
               await page.fill('#mylo','20'); await page.fill('#myhi','60');
               await page.click('#mypredform button[type=submit]');
               assert.equal(await page.locator('#mypredcols .predcol').count(),5);
@@ -167,6 +171,12 @@ jobs:
               // Offline support registers on the static build.
               const sw = await page.evaluate(()=>Promise.race([navigator.serviceWorker.ready.then(()=>true),new Promise(r=>setTimeout(()=>r(false),10000))]));
               assert.equal(sw,true);
+              // Accessibility: axe-core, WCAG 2.1 A/AA; serious and critical findings fail the build.
+              await page.addScriptTag({url:'/__axe-test.js'});  // same-origin file so the page CSP allows it (test build only)
+              const axeResult = await page.evaluate(async () => await window.axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa']}}));
+              const blocking = axeResult.violations.filter(v => v.impact==='serious' || v.impact==='critical');
+              for (const v of blocking) console.log(vp.name, v.impact, v.id, v.help, v.nodes.slice(0,40).map(n => n.target.join(' ')+' :: '+(n.failureSummary||'').replace(/\s+/g,' ').slice(0,220)));
+              assert.equal(blocking.length, 0, 'axe: '+blocking.map(v=>v.id).join(', '));
               await page.screenshot({path:`screenshots/${vp.name}.png`,fullPage:true});
               assert.deepEqual(errors,[]);
               await page.close();
