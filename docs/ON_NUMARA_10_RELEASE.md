@@ -1,3 +1,24 @@
+# On Numara 10.2 — Sürüm notu
+
+Sürüm etiketi: 10.2.0. Yöntem sürümü değişmedi: tahmin-v1 (kayıtlı kolonlarla karşılaştırılabilirlik korunur). Plan ve bulgular: `ON_NUMARA_10_2_PLAN.md`.
+
+## Otomasyon ve kayıt güvenilirliği
+- Zamanlanmış çalışmalar saat başı ve buçuk dışına alındı (GitHub bu saatlerdeki işleri geciktiriyor; gece işi 5 saate kadar gecikmişti) ve Pazartesi/Cuma öğlen (İstanbul 12:17) kolon kaydı için ek güvenlik turu eklendi.
+- Zamanlanmış çalışmada arşiv değişmese de yeni tahmin kaydı varsa site yeniden yayınlanır (önceden kayıt canlıya çıkmayabiliyordu).
+- Lotobak CSV indirmesi 3 deneme ve artan bekleme ile yapılır.
+- `scripts/check_ledger.py`: tahmin defterinin yalnızca sona eklendiğini PR'larda, her push'ta ve defter yayına itilmeden önce denetler; mevcut kayıtlardan biri değişir, silinir ya da zincir baştan yazılırsa iş durur.
+
+## Arayüz
+- İstatistik laboratuvarı, doğrulanmış kayıt yokken boş açılmak yerine keşifsel ön kayıtlarla açılır ve bunu ekranda söyler.
+- Tahmin merkezi: "Son değerlendirilen çekiliş" kartları (her yöntemin kaç sayı tutturduğu, tutan sayılar vurgulu), Genel bakışta tek satırlık özet.
+- Her kolon kartında "Kopyala" düğmesi.
+- Yöntemlerin ortak seçtiği sayılar, ortaklığın olasılığı artırmadığı notuyla.
+- Başa dön düğmesi; tutan sayılar renge ek olarak çerçeve ve ekran okuyucu etiketiyle ayırt edilir.
+- Sayfa açıklaması düzeltildi, paylaşım (Open Graph) etiketleri eklendi.
+
+## Değişmeyenler
+`data/predictions.json` içindeki kayıtlar (21 Aralık 2026 kolonları dahil) aynen korunur; yöntemler, 5–41 havuzu ve arşiv kayıtları değişmedi.
+
 # On Numara 10.1 — Sürüm notu
 
 Sürüm etiketi: 10.1.0. Yöntem sürümü: tahmin-v1.

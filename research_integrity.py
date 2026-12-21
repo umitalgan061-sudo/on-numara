@@ -1,7 +1,7 @@
 """Archive coverage, reproducible descriptive research, evidence and release integrity."""
 import collections,datetime as dt,hashlib,json,math,statistics,random
 from pool_research import pool_probability
-VERSION='10.1.0'
+VERSION='10.2.0'
 VERIFIED={'OFFICIAL_VERIFIED','CROSS_VERIFIED'}
 def canonical_hash(obj):
     return hashlib.sha256(json.dumps(obj,sort_keys=True,ensure_ascii=False,separators=(',',':')).encode()).hexdigest()
@@ -38,6 +38,17 @@ def release_guard(old,new):
             raise ValueError('Existing result changed; manual evidence review needed '+day)
     if new['pool']['summary']['size']!=37 or new['pool']['summary']['minimum']!=5 or new['pool']['summary']['maximum']!=41:raise ValueError('Pool changed')
     return True
+def publish_decision(old,new,event):
+    """Scheduled runs skip a release only when nothing users can see would change.
+    The prediction ledger counts: a column recorded without an archive change must still go live."""
+    def pred(state):
+        p=state.get('predictions') or {}
+        return (p.get('version'),p.get('chain_head'),p.get('record_count'))
+    same=(old.get('archive',{}).get('sha256')==new.get('archive',{}).get('sha256')
+          and old.get('release_version')==new.get('release_version')
+          and old.get('draws')==new.get('draws')
+          and pred(old)==pred(new))
+    return not (event=='schedule' and same)
 def analysis(rows,seed=20261217):
     rows=sorted(rows,key=lambda r:r['day'])
     h=[sum(5<=n<=41 for n in r['numbers']) for r in rows]

@@ -11,7 +11,7 @@ const PRIZE_TIERS=[0,6,7,8,9,10];
 const EXPECTED=22/80;
 const nf=new Intl.NumberFormat('tr-TR');
 const PAGE=25;
-let state=null, sortKey='n', sortDir=1, page=0, selectedNumber=null, simResult=[];
+let state=null, sortKey='n', sortDir=1, page=0, selectedNumber=null, simResult=[], scopeTouched=false;
 
 /* ---------- helpers ---------- */
 const el=(tag,txt,cls)=>{const e=document.createElement(tag);if(txt!=null)e.textContent=String(txt);if(cls)e.className=cls;return e};
@@ -109,8 +109,8 @@ document.querySelectorAll('#analiz th[data-sort] button').forEach(btn=>btn.addEv
 $('recentrun').addEventListener('click',()=>state&&renderRecent());
 $('recentwindow').addEventListener('change',()=>{ const c=$('recentwindow').value==='custom'; $('customfromwrap').hidden=!c; $('customtowrap').hidden=!c; if(state)renderRecent(); });
 ['customfrom','customto'].forEach(id=>$(id).addEventListener('change',()=>state&&renderRecent()));
-$('recentscope').addEventListener('change',()=>state&&renderRecent());
-$('useexploratory').addEventListener('click',()=>{ $('recentscope').value='exploratory'; renderRecent(); $('recentscope').focus(); });
+$('recentscope').addEventListener('change',()=>{ scopeTouched=true; $('recentauto').hidden=true; if(state)renderRecent(); });
+$('useexploratory').addEventListener('click',()=>{ scopeTouched=true; $('recentauto').hidden=true; $('recentscope').value='exploratory'; renderRecent(); $('recentscope').focus(); });
 
 /* ---------- result checker ---------- */
 function renderCheckOptions(){ const sel=$('checkdraw'), cur=sel.value, rows=validDraws().slice().reverse(); sel.replaceChildren(...rows.map(r=>{ const o=el('option',shortDate(r.day)+' · No '+(r.number??'—')); o.value=r.day; return o; })); if(!rows.length){ const o=el('option','Kayıt yok'); o.value=''; sel.append(o); } if(rows.some(r=>r.day===cur))sel.value=cur; }
@@ -225,6 +225,7 @@ async function refresh(){
   if(!data||!Array.isArray(data.draws))throw new Error('Beklenmeyen veri biçimi');
   state=data; validCache=null;
   $('loaderror').classList.remove('show');
+  if(!scopeTouched){ const auto=!validDraws().some(r=>VERIFIED.includes(r.status)); $('recentscope').value=auto?'exploratory':'verified'; $('recentauto').hidden=!auto; }
   renderSummary(); renderRecent(); renderCheckOptions(); renderYears(); renderArchive(); renderFreq(); renderPool(); renderProb(); renderIntegrity();
   [renderPredictions,renderStats,renderAI,renderCombos,renderBacktest,renderExperiments,renderSystem,renderMCHistory].forEach(f=>{ try{ f(); }catch(e){ console.warn('Bölüm çizilemedi',e); } });
   showOffline();
@@ -250,8 +251,32 @@ const PR=window.OnNumaraPredict||null;
 const PSTATUS={SCORED:'Değerlendirildi',PENDING:'Çekiliş bekleniyor',NO_RESULT:'Sonuç bulunamadı'};
 let myDraft=null, myRange=[5,41];
 function methodName(m){ return (state&&state.predictions&&state.predictions.methods&&state.predictions.methods[m])||(PR&&PR.NAMES[m])||m; }
-function colBalls(nums,drawn){ const d=el('div',null,'balls'); const s=drawn?new Set(drawn):null; nums.forEach(n=>d.append(ball(n,'sm'+(s?(s.has(n)?' hit':''):'')))); return d; }
-function predCard(title,nums,extra,drawn){ const c=el('div',null,'predcol'); c.append(el('h4',title),colBalls(nums,drawn)); if(extra)c.append(el('small',extra)); return c; }
+function colBalls(nums,drawn){ const d=el('div',null,'balls'); const s=drawn?new Set(drawn):null; nums.forEach(n=>{ const b=ball(n,'sm'+(s&&s.has(n)?' hit':'')); if(s&&s.has(n))b.title=n+': tuttu'; d.append(b); });
+  d.setAttribute('role','group'); const hitList=s?nums.filter(n=>s.has(n)):null;
+  d.setAttribute('aria-label','Kolon: '+nums.join(', ')+(hitList?' · tutan sayılar: '+(hitList.length?hitList.join(', '):'yok')+' ('+hitList.length+' / 10)':''));
+  return d; }
+function copyText(text,btn){
+  const done=ok=>{ $('copystatus').textContent=ok?'Kolon panoya kopyalandı: '+text:'Kopyalanamadı; sayıları seçip elle kopyalayabilirsin: '+text; if(btn){ const old=btn.dataset.label||btn.textContent; btn.dataset.label=old; btn.textContent=ok?'Kopyalandı':'Kopyalanamadı'; setTimeout(()=>{ btn.textContent=old; },1600); } };
+  const fallback=()=>{ try{ const t=el('textarea'); t.value=text; t.setAttribute('readonly',''); t.style.position='fixed'; t.style.opacity='0'; document.body.append(t); t.select(); const ok=document.execCommand('copy'); t.remove(); done(ok); }catch(e){ done(false); } };
+  if(navigator.clipboard&&window.isSecureContext)navigator.clipboard.writeText(text).then(()=>done(true),fallback); else fallback(); }
+function predCard(title,nums,extra,drawn,score){ const c=el('div',null,'predcol'); const head=el('div',null,'colhead'); const h=el('h4',title); if(score)h.append(' ',el('span',score,'score')); const cp=el('button','Kopyala','copybtn'); cp.type='button'; cp.setAttribute('aria-label',title+' kolonunu kopyala'); cp.addEventListener('click',()=>copyText(nums.join(' '),cp)); head.append(h,cp); c.append(head,colBalls(nums,drawn)); if(extra)c.append(el('small',extra)); return c; }
+function renderConsensus(cols){ const wrap=$('predconsensuswrap'), box=$('predconsensus'); const cnt=new Map(); cols.forEach(c=>c.forEach(n=>cnt.set(n,(cnt.get(n)||0)+1)));
+  const shared=[...cnt].filter(([,k])=>k>=2).sort((a,b)=>b[1]-a[1]||a[0]-b[0]);
+  wrap.hidden=!cols.length; if(!cols.length)return;
+  box.replaceChildren(...(shared.length?shared.map(([n,k])=>{ const w=el('span'); w.append(ball(n,'sm'),el('span',k+' yöntem','cnt')); w.setAttribute('aria-label',n+': '+k+' yöntemde'); return w; }):[el('span','Bu çekilişte iki yöntemin ortak seçtiği sayı yok.','muted')])); }
+function renderLastScored(p){ const recs=(p.records||[]).filter(r=>r.status==='SCORED'); const box=$('predlast');
+  if(!recs.length){ $('predlastnote').textContent='Henüz sonucu gelmiş kayıtlı kolon yok. Kayıtlı ilk kolonlar çekiliş sonucu arşive girdiğinde burada her yöntemin kaç sayı tutturduğu görünür.'; box.replaceChildren(); $('predsummary').textContent=summaryLine(p,null); return; }
+  const day=recs[0].target_day, rows=recs.filter(r=>r.target_day===day), drawn=(validDraws().find(r=>r.day===day)||{}).numbers;
+  const order=p.order||[]; rows.sort((a,b)=>order.indexOf(a.method)-order.indexOf(b.method));
+  const best=rows.reduce((a,r)=>r.hits>a.hits?r:a,rows[0]), mean=rows.reduce((a,r)=>a+r.hits,0)/rows.length;
+  $('predlastnote').textContent=longDate(day)+' çekilişi: yöntemler ortalama '+num(mean,2)+' sayı tutturdu (rastgele bir kolonda beklenen 2,75). En iyi sonuç '+best.hits+' / 10 ile '+methodName(best.method)+'.';
+  box.replaceChildren(...rows.map(r=>predCard(methodName(r.method),r.numbers,(r.matched&&r.matched.length?'Tutan: '+r.matched.join(', '):'Tutan sayı yok')+(r.prize_tier?' · ikramiye kademesi':''),drawn,r.hits+' / 10')));
+  $('predsummary').textContent=summaryLine(p,{day,best,mean}); }
+function summaryLine(p,last){ const pend=(p.pending||[]); let t='';
+  if(last)t='Son tahminler ('+shortDate(last.day)+'): en iyi '+last.best.hits+' / 10 ('+methodName(last.best.method)+'), ortalama '+num(last.mean,2)+'; rastgele kolonda beklenen 2,75. ';
+  if(pend.length)t+=shortDate(pend[0].target_day)+' çekilişi için '+pend.filter(r=>r.target_day===pend[0].target_day).length+' kolon kayıtlı, sonuç bekleniyor.';
+  else if(p.preview)t+=shortDate(p.preview.target_day)+' çekilişinin kolonları henüz kayda geçmedi (önizleme).';
+  return t+' Ayrıntılar Tahmin merkezinde.'; }
 function parseColumn(txt){ const nums=String(txt).split(/[^0-9]+/).filter(Boolean).map(Number); if(nums.length!==10)return [null,'Tam olarak 10 sayı gir (şu an '+nums.length+' sayı var).']; if(nums.some(n=>!Number.isInteger(n)||n<1||n>80))return [null,'Sayılar 1 ile 80 arasında olmalı.']; if(new Set(nums).size!==10)return [null,'Aynı sayıyı iki kez giremezsin.']; return [nums.sort((a,b)=>a-b),null]; }
 function nextDrawDay(){ const p=state&&state.predictions; if(p&&p.next_target)return p.next_target; const last=(validDraws().at(-1)||{}).day||today(); return nextNominal(addDays(last>today()?last:today(),last>=today()?1:0)); }
 function renderPredictions(){
@@ -263,10 +288,13 @@ function renderPredictions(){
     const day=pend[0].target_day, rows=pend.filter(r=>r.target_day===day);
     $('prednext').textContent=longDate(day)+' çekilişi için kolonlar '+new Date(rows[0].created_at).toLocaleString('tr-TR',{dateStyle:'short',timeStyle:'short',timeZone:'Europe/Istanbul'})+' tarihinde kaydedildi. Yalnızca '+shortDate(rows[0].train_last_day)+' ve öncesindeki '+nf.format(rows[0].train_n)+' çekiliş kullanıldı.';
     box.replaceChildren(...rows.map(r=>predCard(methodName(r.method),r.numbers,'Kayıt kimliği '+r.id.slice(0,12)+'…')));
+    renderConsensus(rows.map(r=>r.numbers));
   } else if(p.preview){
     $('prednext').textContent=longDate(p.preview.target_day)+' çekilişi için önizleme. Kolonlar bir sonraki otomatik güncellemede kayda alınır; o ana kadar arşive yeni çekiliş eklenirse değişebilir.';
     box.replaceChildren(...(p.order||Object.keys(p.preview.columns)).map(m=>predCard(methodName(m),p.preview.columns[m],'Önizleme, henüz kayıtlı değil')));
-  } else { $('prednext').textContent='Sıradaki çekiliş için kayıt saati ('+(p.cutoff||'18:00')+') geçti; kolonlar bir sonraki çekiliş için hazırlanacak.'; box.replaceChildren(); }
+    renderConsensus(Object.values(p.preview.columns));
+  } else { $('prednext').textContent='Sıradaki çekiliş için kayıt saati ('+(p.cutoff||'18:00')+') geçti; kolonlar bir sonraki çekiliş için hazırlanacak.'; box.replaceChildren(); renderConsensus([]); }
+  renderLastScored(p);
   const by={}; validDraws().forEach(r=>by[r.day]=r);
   const recs=(p.records||[]).filter(r=>r.status!=='PENDING').slice(0,60);
   rowsOf($('predrows'),recs.length?recs.map(r=>[shortDate(r.target_day),methodName(r.method),colBalls(r.numbers,by[r.target_day]&&by[r.target_day].numbers),{v:r.hits==null?'—':r.hits+' / 10',c:'num'+(r.prize_tier?' good':'')},(PSTATUS[r.status]||r.status)+(r.prize_tier?' · ikramiye kademesi':'')]):[[ 'Henüz sonuçlanmış kayıt yok. İlk kayıtlı kolonlar çekiliş sonucu arşive girince burada değerlendirilir.','','','','' ]]);
@@ -310,6 +338,11 @@ $('colform').addEventListener('submit',ev=>{ ev.preventDefault(); if(!state)retu
   rowsOf($('colrows'),dist.map((c,i)=>[{v:i,c:'num'},{v:nf.format(c),c:'num'},{v:rows.length?pct(c/rows.length):'—',c:'num'},{v:pct((state.prob||[])[i]),c:'num'}]).reverse());
   $('colwrap').hidden=false;
   setMsg('colstatus',nf.format(rows.length)+' çekilişte ortalama '+num(mean,2)+' isabet (beklenen 2,75); '+nf.format(prize)+' kez ikramiye kademesi'+(best?'; en iyi sonuç '+best.k+' / 10 ('+shortDate(best.day)+')':'')+'. Geçmiş sonuçlar gelecek hakkında bilgi vermez.','ok'); });
+
+/* ---------- back to top ---------- */
+{ const top=$('totop'); let ticking=false; const upd=()=>{ top.hidden=window.scrollY<900; ticking=false; };
+  window.addEventListener('scroll',()=>{ if(!ticking){ ticking=true; requestAnimationFrame(upd); } },{passive:true});
+  top.addEventListener('click',()=>{ window.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'}); const h=document.querySelector('h1'); if(h){ h.setAttribute('tabindex','-1'); h.focus({preventScroll:true}); } }); upd(); }
 
 /* ---------- offline support (static hosting only) ---------- */
 
