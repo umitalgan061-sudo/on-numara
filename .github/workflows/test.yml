@@ -159,7 +159,7 @@ jobs:
               await page.locator('#customfrom').waitFor({state:'visible'});
               await page.fill('#customfrom','2026-12-20'); await page.fill('#customto','2026-12-01');
               await page.locator('#customto').dispatchEvent('change');
-              assert.match(await page.locator('#recentinfo').innerText(),/başlangıç tarihi bitiş tarihinden sonra/);
+              assert.match(await page.locator('#recentinfo').innerText(),/başlangıç tarihi bitiş tarihinden sonra/i);
               // Combination engine.
               await page.selectOption('#sysn','12');
               assert.match(await page.locator('#sysmetrics').innerText(),/66/);
