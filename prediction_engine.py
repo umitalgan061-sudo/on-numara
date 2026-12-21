@@ -12,7 +12,7 @@ same FNV-1a + mulberry32 random stream) so columns made in the browser match the
 import datetime as dt, hashlib, json, math, pathlib
 
 N, K, PICK = 80, 22, 10
-VERSION = 'tahmin-v1'
+VERSION = 'tahmin-v2'   # v2 adds five methods; the five v1 methods are unchanged
 DEFAULT_POOL = (5, 41)
 LEDGER = pathlib.Path(__file__).resolve().parent / 'data' / 'predictions.json'
 TZ = dt.timezone(dt.timedelta(hours=3))   # Europe/Istanbul, no DST since 2016
@@ -21,14 +21,37 @@ PRIZE_TIERS = (10, 9, 8, 7, 6, 0)
 DECAY = 0.9659363289248456              # 0.5 ** (1/20): half-life of 20 draws, fixed literal for JS parity
 PRIOR = 5.5                             # 20 pseudo-draws at 22/80
 ZERO = '0' * 64
-METHOD_ORDER = ('sicak', 'egilim', 'gecikme', 'dengeli', 'rastgele')
+METHOD_ORDER = ('sicak', 'egilim', 'gecikme', 'dengeli', 'rastgele', 'soguk', 'uzun', 'tekrar', 'karma', 'uyarlamali')
 METHOD_NAMES = {
     'sicak': 'Sıcak sayılar (son 100 çekiliş frekansı)',
     'egilim': 'Eğilim (yakın çekilişlere ağırlık)',
     'gecikme': 'Gecikme (en uzun süredir çıkmayanlar)',
     'dengeli': 'Dengeli karma (her bantta 2 sayı)',
     'rastgele': 'Rastgele kontrol kolonu',
+    'soguk': 'Soğuk sayılar (son 100 çekilişte en az çıkanlar)',
+    'uzun': 'Uzun dönem (tüm arşivde en sık çıkanlar)',
+    'tekrar': 'Tekrar (son çekilişte çıkanlar önce)',
+    'karma': 'Sıcak + gecikme karışımı',
+    'uyarlamali': 'Kendini güncelleyen (son 30 çekilişte en iyi yöntem)',
 }
+METHOD_PLAIN = {
+    'sicak': 'Son 100 çekilişte en sık çıkan 10 sayı.',
+    'egilim': 'Yakın çekilişlere daha çok ağırlık vererek en sık çıkan 10 sayı.',
+    'gecikme': 'En uzun süredir hiç çıkmayan 10 sayı.',
+    'dengeli': 'Aralığı 5 eşit parçaya bölüp her parçadan en sık çıkan 2 sayı.',
+    'rastgele': 'Tamamen rastgele 10 sayı. Diğer yöntemler bundan iyi değilse şansın ötesinde bir şey yok demektir.',
+    'soguk': 'Son 100 çekilişte en az çıkan 10 sayı.',
+    'uzun': '2002\'den bu yana tüm arşivde en sık çıkan 10 sayı.',
+    'tekrar': 'Son çekilişte çıkan sayılar önce, eksik kalanlar en sık çıkanlardan.',
+    'karma': 'Sıcak sayılarla gecikmiş sayılar sırayla, 5 + 5.',
+    'uyarlamali': 'Diğer 9 yöntemi son 30 çekilişte sınar, en çok tutturanın kolonunu kullanır. Her çekilişten sonra seçimini kendisi yeniler.',
+}
+V1_METHODS = ('sicak', 'egilim', 'gecikme', 'dengeli', 'rastgele')
+ADAPT_WINDOW = 30
+CANDIDATES = tuple(m for m in METHOD_ORDER if m != 'uyarlamali')
+
+def method_version(m):
+    return 'tahmin-v1' if m in V1_METHODS else 'tahmin-v2'
 
 def hgeom(n, k, draw, hit):
     if hit < 0 or hit > k or draw - hit > n - k:
@@ -118,7 +141,67 @@ def m_rastgele(train, pool, target):
         j = int(next(rnd) * (i + 1)); arr[i], arr[j] = arr[j], arr[i]
     return sorted(arr[:PICK])
 
-METHODS = {'sicak': m_sicak, 'egilim': m_egilim, 'gecikme': m_gecikme, 'dengeli': m_dengeli, 'rastgele': m_rastgele}
+def _rank(scores, pool):
+    return sorted(pool, key=lambda x: (-scores[x], x))
+
+def m_soguk(train, pool, target):
+    recent = train[-100:]
+    c = _counts(recent); n = len(recent)
+    s = {x: -((c[x] + PRIOR) / (n + 20)) for x in pool}
+    return _top(s, pool)
+
+def m_uzun(train, pool, target):
+    c = _counts(train); n = len(train)
+    s = {x: (c[x] + PRIOR) / (n + 20) for x in pool}
+    return _top(s, pool)
+
+def m_tekrar(train, pool, target):
+    recent = train[-100:]
+    c = _counts(recent); n = len(recent)
+    last = set(train[-1]['numbers']) if train else set()
+    s = {x: (1.0 if x in last else 0.0) + (c[x] + PRIOR) / (n + 20) for x in pool}
+    return _top(s, pool)
+
+def m_karma(train, pool, target):
+    recent = train[-100:]
+    c = _counts(recent); n = len(recent)
+    hot = _rank({x: (c[x] + PRIOR) / (n + 20) for x in pool}, pool)
+    seen = {}
+    for i, r in enumerate(train):
+        for x in r['numbers']:
+            seen[x] = i
+    late = _rank({x: len(train) - seen.get(x, -1) for x in pool}, pool)
+    out = []; a = b = 0
+    while len(out) < PICK:
+        src = hot if len(out) % 2 == 0 else late
+        while True:
+            if src is hot:
+                x = hot[a]; a += 1
+            else:
+                x = late[b]; b += 1
+            if x not in out:
+                out.append(x); break
+    return sorted(out)
+
+def adaptive_choice(train, pool, window=ADAPT_WINDOW, precomputed=None):
+    """Score every candidate on the last `window` draws of `train`, each seeing only earlier draws.
+    Returns (chosen method, total hits per method). Ties go to the earlier method in METHOD_ORDER."""
+    n = len(train); totals = {m: 0 for m in CANDIDATES}
+    for j in range(max(0, n - window), n):
+        for m in CANDIDATES:
+            if precomputed is not None:
+                totals[m] += precomputed[m][j]
+            else:
+                totals[m] += hits(METHODS[m](train[:j], pool, train[j]['day']), train[j]['numbers'])
+    best = max(CANDIDATES, key=lambda m: (totals[m], -CANDIDATES.index(m)))
+    return best, totals
+
+def m_uyarlamali(train, pool, target, precomputed=None):
+    best, _ = adaptive_choice(train, pool, precomputed=precomputed)
+    return METHODS[best](train, pool, target)
+
+METHODS = {'sicak': m_sicak, 'egilim': m_egilim, 'gecikme': m_gecikme, 'dengeli': m_dengeli, 'rastgele': m_rastgele,
+           'soguk': m_soguk, 'uzun': m_uzun, 'tekrar': m_tekrar, 'karma': m_karma, 'uyarlamali': m_uyarlamali}
 
 def predict(rows, target, lo=DEFAULT_POOL[0], hi=DEFAULT_POOL[1], methods=METHOD_ORDER):
     """Columns for `target` using only draws dated strictly before it."""
@@ -177,11 +260,21 @@ def retrospective(rows, last=200, lo=DEFAULT_POOL[0], hi=DEFAULT_POOL[1], min_tr
 def _retro(rows, last, lo, hi, min_train):
     pool = list(range(lo, hi + 1)); hit_lists = {m: [] for m in METHOD_ORDER}; recent = []
     start = max(min_train, len(rows) - last)
+    # Candidate columns for every draw the adaptive method may look back on, computed once.
+    first = max(0, start - ADAPT_WINDOW)
+    cols = {m: {} for m in CANDIDATES}; pre = {m: {} for m in CANDIDATES}
+    for j in range(first, len(rows)):
+        for m in CANDIDATES:
+            c = METHODS[m](rows[:j], pool, rows[j]['day']); cols[m][j] = c; pre[m][j] = hits(c, rows[j]['numbers'])
     for i in range(start, len(rows)):
         train, target = rows[:i], rows[i]
         rec = dict(day=target['day'], columns={})
         for m in METHOD_ORDER:
-            col = METHODS[m](train, pool, target['day']); h = hits(col, target['numbers'])
+            if m == 'uyarlamali':
+                best, _ = adaptive_choice(train, pool, precomputed=pre); col = cols[best][i]
+            else:
+                col = cols[m][i]
+            h = hits(col, target['numbers'])
             hit_lists[m].append(h); rec['columns'][m] = dict(numbers=col, hits=h)
         recent.append(rec)
     return dict(version=VERSION, pool=[lo, hi], targets=len(recent), first=recent[0]['day'] if recent else None,
@@ -249,12 +342,15 @@ def append_for_next(ledger, rows, now, data_sha256):
     if target is None or any(r['target_day'] == target for r in ledger['records']):
         return []
     cols, train = predict(rows, target)
+    chosen, _ = adaptive_choice(train, list(range(DEFAULT_POOL[0], DEFAULT_POOL[1] + 1)))
     created = now.astimezone(TZ).replace(microsecond=0).isoformat()
     prev = ledger['records'][-1]['id'] if ledger['records'] else ZERO; added = []
     for m in METHOD_ORDER:
-        rec = dict(prev=prev, created_at=created, target_day=target, method=m, method_version=VERSION,
+        rec = dict(prev=prev, created_at=created, target_day=target, method=m, method_version=method_version(m),
                    pool=list(DEFAULT_POOL), numbers=cols[m], train_n=len(train),
                    train_last_day=train[-1]['day'] if train else None, data_sha256=data_sha256)
+        if m == 'uyarlamali':
+            rec['chosen'] = chosen
         rec['id'] = record_id(rec); ledger['records'].append(rec); added.append(rec); prev = rec['id']
     verify_chain(ledger)
     return added
@@ -290,7 +386,21 @@ def state(rows, ledger=None, now=None):
         cols, train = predict(rows, target)
         preview = dict(target_day=target, columns=cols, train_n=len(train),
                        note='Önizleme: henüz kayda geçmedi; bir sonraki otomatik çalışmada kayda alınır.')
+    adaptive = None
+    # Explain the adaptive choice only for the columns users actually see: recorded ones if they include
+    # the adaptive method (tahmin-v2 records), otherwise the preview of the next draw.
+    focus = None
+    if pending and any(r['method'] == 'uyarlamali' and r['target_day'] == pending[0]['target_day'] for r in pending):
+        focus = pending[0]['target_day']
+    elif not pending and preview:
+        focus = preview['target_day']
+    if focus:
+        tr = [r for r in clean(rows) if r['day'] < focus]
+        chosen, totals = adaptive_choice(tr, list(range(DEFAULT_POOL[0], DEFAULT_POOL[1] + 1)))
+        adaptive = dict(target_day=focus, chosen=chosen, totals=totals, window=ADAPT_WINDOW,
+                        draws=min(ADAPT_WINDOW, len(tr)))
     return dict(version=VERSION, pool=list(DEFAULT_POOL), methods=METHOD_NAMES, order=list(METHOD_ORDER),
+                plain=METHOD_PLAIN, method_versions={m: method_version(m) for m in METHOD_ORDER}, adaptive=adaptive,
                 theory=THEORY, expected_hits=EXPECTED_HITS, prize_probability=PRIZE_P,
                 cutoff=f'{CUTOFF_HOUR:02d}:00 (İstanbul)', next_target=target, preview=preview,
                 pending=pending, records=records[::-1][:300], record_count=len(records), live_summary=live,

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="description" content="On Numara çekiliş arşivi, son çekiliş sonuçları, sonuç kontrolü, istatistikler ve çekilişten önce kayda geçen 5–41 tahmin kolonlarının karnesi. Kazanma garantisi sunmaz.">
+<meta name="description" content="On Numara çekiliş arşivi, son çekiliş sonuçları, her çekiliş için kayda geçen 10 tahmin kolonu ve bunların düz Türkçe karnesi. Kazanma garantisi sunmaz.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="On Numara | Çekiliş Arşivi ve İstatistik Laboratuvarı">
 <meta property="og:description" content="On Numara arşivi, istatistikler ve kayıtlı tahmin kolonlarının dürüst karnesi. Kazanma garantisi yoktur.">
@@ -88,6 +88,15 @@ th[aria-sort=descending] button::after{content:"▼";font-size:10px}
 .predcol .score{font-weight:700;color:var(--gold)}
 .consensus{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0 0}
 .consensus span.cnt{font-size:12px;color:var(--muted);margin-left:2px}
+html:not([data-adv="1"]) .adv{display:none!important}
+.advbtn{display:block;white-space:nowrap;color:var(--gold);padding:7px 12px;border-radius:999px;font-size:14px;border:1px dashed var(--line);background:transparent;cursor:pointer}
+.advbtn[aria-pressed=true]{border-style:solid;background:var(--card2)}
+.report{margin:0;padding-left:20px}
+.report li{margin:6px 0}
+.predcol .desc{display:block;color:var(--muted);font-size:13px;margin:0 0 6px}
+.help dt{font-weight:700;margin-top:10px}
+.help dd{margin:2px 0 0;color:var(--muted)}
+.pick{border:1px solid var(--gold2);border-radius:12px;padding:10px 12px;background:var(--card2);margin:10px 0}
 .totop{position:fixed;right:16px;bottom:max(16px,env(safe-area-inset-bottom));z-index:30;border-radius:999px;width:46px;height:46px;padding:0;box-shadow:var(--shadow)}
 .ball.dim{background:transparent;color:var(--muted);box-shadow:inset 0 0 0 1px var(--line)}
 .predcols{display:grid;gap:10px;margin:10px 0}
@@ -195,19 +204,22 @@ footer.site p{margin:0 0 8px}
 <nav class="tabs" aria-label="Bölümler">
  <ul>
   <li><a href="#ozet">Genel Bakış</a></li>
-  <li><a href="#tahmin">Tahmin Merkezi</a></li>
-  <li><a href="#kontrol">Sonuç kontrolü</a></li>
-  <li><a href="#arsiv">Çekiliş Arşivi</a></li>
-  <li><a href="#analiz">İstatistik Laboratuvarı</a></li>
-  <li><a href="#havuz">5–41 Araştırma Merkezi</a></li>
-  <li><a href="#yz">Yapay Zekâ Laboratuvarı</a></li>
-  <li><a href="#olasilik">Monte Carlo</a></li>
-  <li><a href="#kombinasyon">Kombinasyon Motoru</a></li>
-  <li><a href="#backtest">Backtesting</a></li>
-  <li><a href="#hafiza">Araştırma Hafızası</a></li>
-  <li><a href="#raporlar">Excel ve Raporlar</a></li>
-  <li><a href="#veri">Veri Doğrulama</a></li>
-  <li><a href="#sistem">Sistem Yönetimi</a></li>
+  <li><a href="#rapor">Çekiliş Raporu</a></li>
+  <li><a href="#tahmin">10 Kolon</a></li>
+  <li><a href="#kontrol">Sonuç Kontrolü</a></li>
+  <li><a href="#arsiv">Arşiv</a></li>
+  <li><a href="#yardim">Nasıl Kullanılır?</a></li>
+  <li><button type="button" class="advbtn" id="advtoggle" aria-pressed="false">Gelişmiş analizler</button></li>
+  <li class="adv"><a href="#analiz">İstatistik Laboratuvarı</a></li>
+  <li class="adv"><a href="#havuz">5–41 Araştırma Merkezi</a></li>
+  <li class="adv"><a href="#yz">Yapay Zekâ Laboratuvarı</a></li>
+  <li class="adv"><a href="#olasilik">Monte Carlo</a></li>
+  <li class="adv"><a href="#kombinasyon">Kombinasyon Motoru</a></li>
+  <li class="adv"><a href="#backtest">Backtesting</a></li>
+  <li class="adv"><a href="#hafiza">Araştırma Hafızası</a></li>
+  <li class="adv"><a href="#raporlar">Excel ve Raporlar</a></li>
+  <li class="adv"><a href="#veri">Veri Doğrulama</a></li>
+  <li class="adv"><a href="#sistem">Sistem Yönetimi</a></li>
   <!--local:start--><li class="local-only"><a href="#yerel">Yerel araçlar</a></li><!--local:end-->
   <li><a href="#hakkinda">Hakkında</a></li>
  </ul>
@@ -223,7 +235,7 @@ footer.site p{margin:0 0 8px}
 
 <section class="card" id="ozet" aria-labelledby="h-ozet">
  <h2 id="h-ozet">Genel bakış</h2>
- <p class="lead">Son çekiliş, arşiv kapsamı, doğrulama durumu ve sistem sağlığı.</p>
+ <p class="lead">Son çekilişin sonucu, arşivde kaç çekiliş olduğu ve sıradaki çekiliş günü.</p>
  <div class="hero">
   <div class="latest">
    <h3>Son çekiliş</h3>
@@ -244,10 +256,18 @@ footer.site p{margin:0 0 8px}
  </div>
 </section>
 
+<section class="card" id="rapor" aria-labelledby="h-rapor">
+ <h2 id="h-rapor">Çekiliş raporu</h2>
+ <p class="lead">Her çekilişten sonra site kendini yeniden sınar: kolonlar sonuçla karşılaştırılır, yöntemler son 200 çekilişte yeniden denenir ve özet burada düz bir dille yazılır.</p>
+ <ul class="report" id="reportlist" aria-live="polite"><li>Yükleniyor…</li></ul>
+ <p class="note">Bu rapor geçmiş çekilişleri anlatır. Adil bir çekilişte geçmiş sonuçlar gelecekteki sayıları değiştirmez.</p>
+</section>
+
 <section class="card" id="tahmin" aria-labelledby="h-tahmin">
- <h2 id="h-tahmin">Tahmin merkezi</h2>
- <p class="lead">Her Pazartesi ve Cuma çekilişinden önce beş yöntemle 5–41 aralığından 10 sayılık kolonlar seçilir, değiştirilemez biçimde kaydedilir ve çekilişten sonra tutup tutmadıkları analiz edilir.</p>
+ <h2 id="h-tahmin">Sıradaki çekiliş için 10 kolon</h2>
+ <p class="lead">Her Pazartesi ve Cuma çekilişinden önce 10 farklı yöntemle 5–41 aralığından 10'ar sayılık 10 kolon seçilir. Kolonlar çekilişten önce değiştirilemez biçimde kaydedilir, sonuç gelince her birinin kaç sayı tutturduğu yazılır. Her kolonun altında nasıl seçildiği anlatılır; "Kopyala" ile sayıları alabilirsin.</p>
  <p class="note" id="preddisclaimer">Kolonlar istatistiksel yöntemlerle seçilir. Adil bir çekilişte hiçbir yöntem 10 sayılık kolonun beklenen isabetini (2,75) artıramaz; kazanma garantisi yoktur.</p>
+ <div class="pick" id="predadaptive" hidden></div>
  <h3>Sıradaki çekiliş</h3>
  <p id="prednext" class="status-line" aria-live="polite">Yükleniyor…</p>
  <div id="predcols" class="predcols"></div>
@@ -260,20 +280,20 @@ footer.site p{margin:0 0 8px}
  <p id="predlastnote" class="status-line"></p>
  <div id="predlast" class="predcols"></div>
  <h3>Kayıtlı tahminlerin sonuçları</h3>
- <p id="predmissed" class="note"></p>
- <div class="actions"><button class="btn ghost" type="button" id="predcsv">Kayıtları CSV indir</button></div>
+ <p id="predmissed" class="note adv"></p>
+ <div class="actions adv"><button class="btn ghost" type="button" id="predcsv">Kayıtları CSV indir</button></div>
  <div class="scroll x"><table><thead><tr><th scope="col">Hedef çekiliş</th><th scope="col">Yöntem</th><th scope="col">Kolon</th><th scope="col" class="num">İsabet</th><th scope="col">Durum</th></tr></thead><tbody id="predrows"></tbody></table></div>
  <h3>Yöntemlerin canlı karnesi</h3>
- <p class="note">Yalnızca çekilişten önce kaydedilmiş kolonlar sayılır.</p>
- <div class="scroll x"><table><thead><tr><th scope="col">Yöntem</th><th scope="col" class="num">Değerlendirilen</th><th scope="col" class="num">Ort. isabet</th><th scope="col" class="num">Beklenen</th><th scope="col" class="num">İkramiye kademesi</th><th scope="col" class="num">En iyi</th></tr></thead><tbody id="predlive"></tbody></table></div>
- <h3>Geriye dönük karne</h3>
+ <p class="note">Yalnızca çekilişten önce kaydedilmiş kolonlar sayılır. "Ortalama tutan", bir kolonun 10 sayısından ortalama kaçının çekilişte çıktığıdır; rastgele seçilmiş bir kolonda beklenen 2,75'tir.</p>
+ <div class="scroll x"><table><thead><tr><th scope="col">Yöntem</th><th scope="col" class="num">Çekiliş</th><th scope="col" class="num">Ortalama tutan</th><th scope="col" class="num">Beklenen</th><th scope="col" class="num">İkramiye kademesi</th><th scope="col" class="num">En iyi</th></tr></thead><tbody id="predlive"></tbody></table></div>
+ <h3>Son 200 çekilişte deneme (geriye dönük test)</h3>
  <p class="note" id="predretronote"></p>
- <div class="scroll x"><table><thead><tr><th scope="col">Yöntem</th><th scope="col" class="num">Hedef</th><th scope="col" class="num">Ort. isabet</th><th scope="col" class="num">Beklenen</th><th scope="col" class="num">İkramiye kademesi (gözlenen / beklenen)</th><th scope="col" class="num">Holm p</th><th scope="col">Sonuç</th></tr></thead><tbody id="predretro"></tbody></table></div>
+ <div class="scroll x"><table><thead><tr><th scope="col">Yöntem</th><th scope="col" class="num">Denenen</th><th scope="col" class="num">Ortalama tutan</th><th scope="col" class="num">Beklenen</th><th scope="col" class="num">İkramiye alan sonuç (gözlenen / beklenen)</th><th scope="col" class="num adv">Holm p</th><th scope="col">Sonuç</th></tr></thead><tbody id="predretro"></tbody></table></div>
  <h3>Kendi aralığınla tahmin üret</h3>
  <form class="controls" id="mypredform" novalidate>
   <label class="field">En küçük <input id="mylo" type="number" min="1" max="80" value="5" inputmode="numeric"></label>
   <label class="field">En büyük <input id="myhi" type="number" min="1" max="80" value="41" inputmode="numeric"></label>
-  <label class="field">Yöntem <select id="mymethod"><option value="hepsi">Beş yöntemin hepsi</option></select></label>
+  <label class="field">Yöntem <select id="mymethod"><option value="hepsi">On yöntemin hepsi</option></select></label>
   <button class="btn" type="submit">Tahmin üret</button>
  </form>
  <p id="mypredstatus" class="status-line" aria-live="polite"></p>
@@ -284,6 +304,7 @@ footer.site p{margin:0 0 8px}
  <p class="note">Kaydettiğin kolonlar yalnızca bu tarayıcıda saklanır; hedef çekilişin sonucu arşive girince otomatik değerlendirilir.</p>
  <div class="actions"><button class="btn ghost" type="button" id="mycsv">Kolonlarımı CSV indir</button></div>
  <div class="scroll x"><table><thead><tr><th scope="col">Kayıt</th><th scope="col">Hedef çekiliş</th><th scope="col">Kolon</th><th scope="col">Sonuç</th><th scope="col"><span class="sr">İşlem</span></th></tr></thead><tbody id="mycolrows"></tbody></table></div>
+ <div class="adv">
  <h3>Bir kolonu geçmiş çekilişlerde analiz et</h3>
  <form class="controls" id="colform" novalidate>
   <label class="field grow">Kolon (10 sayı) <input id="colnums" inputmode="numeric" autocomplete="off" placeholder="örn. 5 9 12 17 21 26 30 33 38 41"></label>
@@ -292,9 +313,10 @@ footer.site p{margin:0 0 8px}
  </form>
  <p id="colstatus" class="status-line" aria-live="polite"></p>
  <div class="scroll x" id="colwrap" hidden><table><thead><tr><th scope="col" class="num">İsabet</th><th scope="col" class="num">Çekiliş</th><th scope="col" class="num">Gözlenen</th><th scope="col" class="num">Teorik</th></tr></thead><tbody id="colrows"></tbody></table></div>
+ </div>
 </section>
 
-<section class="card" id="analiz" aria-labelledby="h-analiz">
+<section class="card adv" id="analiz" aria-labelledby="h-analiz">
  <h2 id="h-analiz">İstatistik laboratuvarı: dönemsel analiz</h2>
  <p class="lead">Seçilen dönemde her sayının kaç çekilişte görüldüğü, gözlenen oranı ve Wilson %95 güven aralığı. Teorik tek sayı görülme oranı %27,5'tir.</p>
  <div class="controls">
@@ -366,7 +388,7 @@ footer.site p{margin:0 0 8px}
  </div>
 </section>
 
-<section class="card" id="frekans" aria-labelledby="h-frekans">
+<section class="card adv" id="frekans" aria-labelledby="h-frekans">
  <h2 id="h-frekans">Sayı frekansları</h2>
  <p class="lead">Arşivdeki çelişkisiz ön kayıtlarda her sayının görülme oranı. Kesikli çizgi teorik %27,5 düzeyidir. Resmî doğrulama değildir.</p>
  <div class="controls"><label class="field">Dönem <select id="freqwindow"></select></label></div>
@@ -374,7 +396,7 @@ footer.site p{margin:0 0 8px}
  <p class="note" id="freqinfo"></p>
 </section>
 
-<section class="card" id="istatistik" aria-labelledby="h-istatistik">
+<section class="card adv" id="istatistik" aria-labelledby="h-istatistik">
  <h2 id="h-istatistik">Dağılım ve test sonuçları</h2>
  <p class="lead">Çekilişlerin yapısı teorik dağılımlarla karşılaştırılır. <span id="statscope"></span></p>
  <div class="grid" id="structuremetrics"></div>
@@ -398,7 +420,7 @@ footer.site p{margin:0 0 8px}
  <p class="note">Tüm sonuçlar betimleyicidir. Çok sayıda karşılaştırma yapıldığı için tekil düşük p değerleri rastlantı olabilir; bu yüzden Holm düzeltmesi uygulanır.</p>
 </section>
 
-<section class="card" id="havuz" aria-labelledby="h-havuz">
+<section class="card adv" id="havuz" aria-labelledby="h-havuz">
  <h2 id="h-havuz">5–41 araştırma merkezi</h2>
  <p class="lead">Araştırma 1–80 aralığını kapsar; deneysel kümeler yalnızca 5–41 aralığında üretilir. Bu tercih sabit bir 10 sayılık kümenin teorik kazanma olasılığını artırmaz.</p>
  <div class="balls" id="poolmatrix" aria-label="1–80 içinde 5–41 havuzu"></div>
@@ -412,7 +434,7 @@ footer.site p{margin:0 0 8px}
  <div class="scroll"><table><thead><tr><th scope="col">Aralık</th><th scope="col" class="num">Kayıt</th><th scope="col" class="num">Ortalama</th></tr></thead><tbody id="poolalternatives"></tbody></table></div>
 </section>
 
-<section class="card" id="yz" aria-labelledby="h-yz">
+<section class="card adv" id="yz" aria-labelledby="h-yz">
  <h2 id="h-yz">Yapay zekâ laboratuvarı</h2>
  <p class="lead">Modeller yalnızca doğrulanmış çekilişlerle, kronolojik 60/20/20 ayrımıyla eğitilir; test bölümü bir kez kullanılır. Tekdüze referansı geçemeyen bir model başarılı gösterilmez.</p>
  <div class="grid" id="aimetrics"></div>
@@ -420,7 +442,7 @@ footer.site p{margin:0 0 8px}
  <div class="scroll"><table><thead><tr><th scope="col">Model</th><th scope="col">Aile</th><th scope="col">Durum</th><th scope="col" class="num">Eğitim / doğrulama / test</th><th scope="col">Özellikler</th></tr></thead><tbody id="airows"></tbody></table></div>
 </section>
 
-<section class="card" id="olasilik" aria-labelledby="h-olasilik">
+<section class="card adv" id="olasilik" aria-labelledby="h-olasilik">
  <h2 id="h-olasilik">Olasılık ve Monte Carlo</h2>
  <p class="lead">10 sayılık bir kolonun 22 sayılık çekilişte tam k sayı tutturma olasılığı (hipergeometrik dağılım).</p>
  <form class="controls" id="mcform" novalidate>
@@ -438,7 +460,7 @@ footer.site p{margin:0 0 8px}
  <div class="scroll x"><table><thead><tr><th scope="col">Zaman</th><th scope="col" class="num">Deneme</th><th scope="col">Tohum</th><th scope="col" class="num">10/10</th><th scope="col" class="num">Süre</th><th scope="col">Teoriyle uyum</th></tr></thead><tbody id="mchistory"></tbody></table></div>
 </section>
 
-<section class="card" id="kombinasyon" aria-labelledby="h-kombinasyon">
+<section class="card adv" id="kombinasyon" aria-labelledby="h-kombinasyon">
  <h2 id="h-kombinasyon">Kombinasyon motoru</h2>
  <p class="lead">10–15 sayılık sistemlerin kesin olasılıkları. Bir sistemin kolonları aynı sayıları paylaştığı için birbirinden bağımsız değildir; hesaplar bu bağımlılığı dikkate alır. Maliyet ve ikramiye tutarı varsayılmaz.</p>
  <div class="controls"><label class="field">Sistem büyüklüğü <select id="sysn"><option>10</option><option>11</option><option selected>12</option><option>13</option><option>14</option><option>15</option></select></label></div>
@@ -455,7 +477,7 @@ footer.site p{margin:0 0 8px}
  <div id="sysresult" hidden></div>
 </section>
 
-<section class="card" id="backtest" aria-labelledby="h-backtest">
+<section class="card adv" id="backtest" aria-labelledby="h-backtest">
  <h2 id="h-backtest">Walk-forward backtesting</h2>
  <p class="lead">Her hedef çekilişte yöntemler yalnızca o tarihten önceki çekilişleri görür. Yöntemler 80 sayının olasılığını verir; Brier puanı, log kaybı ve en yüksek 10 sayının isabeti tekdüze referansla karşılaştırılır. Holm düzeltmesi tüm testlere uygulanır.</p>
  <p id="btconclusion" class="empty"></p>
@@ -463,14 +485,14 @@ footer.site p{margin:0 0 8px}
  <p class="note" id="btnote"></p>
 </section>
 
-<section class="card" id="hafiza" aria-labelledby="h-hafiza">
+<section class="card adv" id="hafiza" aria-labelledby="h-hafiza">
  <h2 id="h-hafiza">Araştırma hafızası</h2>
  <p class="lead">Her deney veri özeti, yöntem sürümü ve parametrelerle kaydedilir; aynı girdiler aynı kimliği üretir ve kayıtlar değiştirilemez.</p>
  <div class="scroll"><table><thead><tr><th scope="col">Deney</th><th scope="col">Yöntem</th><th scope="col">Veri özeti</th><th scope="col">Sonuç</th><th scope="col">Tarih</th></tr></thead><tbody id="exprows"></tbody></table></div>
  <p class="note" id="expnote"></p>
 </section>
 
-<section class="card" id="raporlar" aria-labelledby="h-raporlar">
+<section class="card adv" id="raporlar" aria-labelledby="h-raporlar">
  <h2 id="h-raporlar">Excel ve raporlar</h2>
  <p class="lead">Excel çalışma kitabı her yayında yeniden üretilir; her sayfada sabit başlık ve filtre vardır, frekans ve tek sayı sayfalarında grafik bulunur. Rapor_Bilgisi sayfası hangi veri sürümünden üretildiğini gösterir.</p>
  <div class="actions">
@@ -489,7 +511,7 @@ footer.site p{margin:0 0 8px}
 </section>
 </section>
 
-<section class="card" id="veri" aria-labelledby="h-veri">
+<section class="card adv" id="veri" aria-labelledby="h-veri">
  <h2 id="h-veri">Veri doğrulama</h2>
  <p class="lead">2021 sonrası için nominal Pazartesi/Cuma takvimi kullanılır; iptal ve ertelemeler bağımsız doğrulanmadı. Eski dönem için kesin beklenen adet bilinmiyor.</p>
  <h3>Yıllık arşiv kapsamı</h3>
@@ -504,7 +526,7 @@ footer.site p{margin:0 0 8px}
  <details class="raw"><summary>Ham veriyi göster</summary><pre id="back"></pre></details>
 </section>
 
-<section class="card" id="sistem" aria-labelledby="h-sistem">
+<section class="card adv" id="sistem" aria-labelledby="h-sistem">
  <h2 id="h-sistem">Sistem yönetimi</h2>
  <p class="lead">Yayının, verinin ve çevrimdışı desteğin durumu.</p>
  <div class="grid" id="sysstatus"></div>
@@ -538,6 +560,30 @@ footer.site p{margin:0 0 8px}
 </section>
 <!--local:end-->
 <p id="msg" class="status-line" role="status" aria-live="polite"></p>
+
+<section class="card" id="yardim" aria-labelledby="h-yardim">
+ <h2 id="h-yardim">Nasıl kullanılır?</h2>
+ <ol class="report">
+  <li><b>10 Kolon</b> bölümünde sıradaki çekiliş için hazırlanmış 10 kolonu gör. Beğendiğin kolonu "Kopyala" ile al.</li>
+  <li>Çekilişten sonra <b>Çekiliş Raporu</b> her kolonun kaç sayı tutturduğunu ve hangi yöntemin öne çıktığını anlatır.</li>
+  <li>Kendi kolonunu <b>Sonuç Kontrolü</b> bölümünde herhangi bir çekilişle karşılaştırabilirsin.</li>
+  <li>Kendi sayı aralığınla kolon üretmek için 10 Kolon bölümündeki "Kendi aralığınla tahmin üret" formunu kullan; kaydettiklerin yalnızca bu cihazda tutulur.</li>
+ </ol>
+ <h3>Terimler</h3>
+ <dl class="help">
+  <dt>Kolon</dt><dd>10 sayılık bir seçim. Kupondaki bir satır gibi düşün.</dd>
+  <dt>Tutan sayı</dt><dd>Kolondaki 10 sayıdan kaçının çekilişteki 22 sayı arasında çıktığı.</dd>
+  <dt>Beklenen 2,75</dt><dd>80 sayıdan 22'si çekildiği için rastgele seçilmiş 10 sayıdan ortalama 2,75'i tutar. Bir yöntem uzun süre bunun belirgin biçimde üstünde kalmıyorsa şanstan farkı yoktur.</dd>
+  <dt>İkramiye alan sonuç</dt><dd>On Numara'da 10, 9, 8, 7, 6 ve hiç tutmayan (0) kolon ikramiye alır. Rastgele bir kolon için bu olasılık yaklaşık %5,5'tir.</dd>
+  <dt>Kendini güncelleyen yöntem</dt><dd>Her çekilişten önce diğer 9 yöntemi son 30 çekilişte sınar ve en çok tutturanın kolonunu kullanır. Böylece site her çekilişten sonra seçimini kendisi yeniler. Bu, kazanma şansını artırdığı anlamına gelmez; yalnızca son dönemde en iyi gideni izler.</dd>
+  <dt>Geriye dönük test</dt><dd>Yöntemleri geçmiş 200 çekilişte, her seferinde yalnızca o günden önceki sonuçları görerek denemek.</dd>
+  <dt>Ön kayıt / doğrulanmış</dt><dd>Arşivdeki sonuçlar tek bir yayından alınmış ön kayıtlardır; resmî kaynakla tek tek doğrulanmadıkça "doğrulanmış" sayılmaz.</dd>
+ </dl>
+ <h3>Yöntemler</h3>
+ <dl class="help" id="methodhelp"></dl>
+ <h3>Gelişmiş analizler</h3>
+ <p class="note">İstatistik laboratuvarı, Monte Carlo, kombinasyon, backtesting, yapay zekâ laboratuvarı ve sistem bilgileri meraklılar içindir. Menüdeki "Gelişmiş analizler" düğmesiyle açılıp kapanır.</p>
+</section>
 
 <section class="card" id="hakkinda" aria-labelledby="h-hakkinda">
  <h2 id="h-hakkinda">Hakkında, yöntem ve kaynaklar</h2>

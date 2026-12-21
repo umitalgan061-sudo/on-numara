@@ -44,7 +44,7 @@ class AppendOnly(unittest.TestCase):
                            dt.datetime(2021, 6, 18, 6, tzinfo=UTC), 'y' * 64)
 
     def test_pure_append_passes(self):
-        self.assertEqual(pe.check_append_only(self.old, self.new), 5)
+        self.assertEqual(pe.check_append_only(self.old, self.new), len(pe.METHOD_ORDER))
         self.assertEqual(pe.check_append_only(self.old, copy.deepcopy(self.old)), 0)
 
     def test_changed_deleted_or_rewritten_records_fail(self):

@@ -1,3 +1,13 @@
+# On Numara 10.4 — Sürüm notu
+
+Sürüm etiketi: 10.4.0. Yöntem sürümleri: tahmin-v1 (ilk beş yöntem, değişmedi) ve tahmin-v2 (yeni beş yöntem). Plan: `ON_NUMARA_10_4_PLAN.md`.
+
+- Her çekiliş için 10 kolon: soğuk sayılar, uzun dönem, tekrar, sıcak + gecikme karışımı ve kendini güncelleyen yöntem eklendi.
+- Kendini güncelleyen yöntem diğer 9 yöntemi son 30 çekilişte sınar ve en çok tutturanı izler; seçimi deftere yazılır ve ekranda açıklanır.
+- Otomatik çekiliş raporu: son çekilişin düz Türkçe özeti, kolonların sonucu, sık/az çıkanlar, en uzun bekleyen sayı, canlı karne ve yeniden test.
+- Sade görünüm: gelişmiş analizler tek düğmenin arkasında; "Nasıl kullanılır?" bölümü, terimler sözlüğü, her kolonda yöntem açıklaması, düz dilli tablo başlıkları.
+- 21 Aralık 2026 kayıtları (5 kolon, tahmin-v1) aynen korunur; 10 kolon bir sonraki kayıttan itibaren.
+
 # On Numara 10.3 — Sürüm notu
 
 Sürüm etiketi: 10.3.1 (10.3.1: çekiliş günü sonuç gelmeden o günü eksik saymaz). Yöntem sürümü değişmedi (tahmin-v1). Geliştirme promptu: `ON_NUMARA_10_3_PROMPT.md`.
