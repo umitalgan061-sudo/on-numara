@@ -114,7 +114,7 @@ jobs:
               assert.equal(await page.locator('#predconsensuswrap').isVisible(),true);
               assert.ok(await page.locator('#predconsensus > span').count()>=1);
               assert.match(await page.locator('#predlastnote').innerText(),/Henüz sonucu gelmiş|çekilişi: yöntemler/);
-              assert.match(await page.locator('#predsummary').innerText(),/Tahmin merkezinde/);
+              assert.match(await page.locator('#predsummary').innerText(),/10 Kolon bölümünde/);
               assert.equal(await page.locator('#predretro tr').count(),10);
               assert.equal(await page.locator('#predlive tr').count(),10);
               assert.match(await page.locator('#predmissed').innerText(),/defter/i);

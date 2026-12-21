@@ -1,3 +1,12 @@
+# On Numara 10.5 — Sürüm notu (A'dan Z'ye denetim)
+
+Sürüm etiketi: 10.5.0. Canlı site 21 Aralık 2026'da telefon ve masaüstü genişliğinde bölüm bölüm denendi.
+
+- Yeni yöntemler bir sonraki çekilişe de kaydedilir: bir çekiliş için yalnızca bazı yöntemlerin kolonu varsa, eksik yöntemlerin kolonları kesim saatinden (İstanbul 18:00) önce defterin sonuna eklenir. Eski kayıtlar değişmez.
+- Bağlantıyla açılan bölüm (ör. `#tahmin`) veri yüklendikten sonra doğru yere kaydırılır; önceden sayfa yanlış bölümde kalıyordu.
+- Sıradaki çekiliş satırı kolon sayısını ve kolonlar farklı zamanlarda kaydedildiyse her iki kayıt zamanını gösterir.
+- Metin düzeltmeleri: "Ayrıntılar 10 Kolon bölümünde", canlı karnede "İkramiye alan sonuç".
+
 # On Numara 10.4 — Sürüm notu
 
 Sürüm etiketi: 10.4.0. Yöntem sürümleri: tahmin-v1 (ilk beş yöntem, değişmedi) ve tahmin-v2 (yeni beş yöntem). Plan: `ON_NUMARA_10_4_PLAN.md`.

@@ -56,6 +56,23 @@ class TenMethods(unittest.TestCase):
         self.assertIn(ad['chosen'], pe.CANDIDATES)
         self.assertEqual([r['method_version'] for r in added], [pe.method_version(m) for m in pe.METHOD_ORDER])
 
+    def test_new_methods_are_added_for_a_draw_that_only_has_v1_columns(self):
+        now = dt.datetime(2099, 1, 1, 6, tzinfo=dt.timezone.utc)
+        led = {'version': 'tahmin-v1', 'records': []}
+        full = pe.append_for_next(led, self.rows, now, 'z' * 64)
+        v1 = {'version': 'tahmin-v1', 'records': []}; prev = pe.ZERO
+        for r in full[:5]:
+            r = {k: v for k, v in r.items() if k not in ('id', 'chosen')}; r['prev'] = prev; r['id'] = pe.record_id(r)
+            v1['records'].append(r); prev = r['id']
+        before = json.loads(json.dumps(v1))
+        added = pe.append_for_next(v1, self.rows, now, 'z' * 64)
+        self.assertEqual([r['method'] for r in added], list(pe.METHOD_ORDER[5:]))
+        self.assertEqual(pe.check_append_only(before, v1), 5)
+        self.assertEqual([r['numbers'] for r in added], [r['numbers'] for r in full[5:]])
+        self.assertEqual(pe.append_for_next(v1, self.rows, now, 'z' * 64), [])
+        late = dt.datetime(2099, 1, 2, 16, tzinfo=dt.timezone.utc)   # past the 18:00 Istanbul cutoff of that Friday
+        self.assertNotEqual(pe.next_target(self.rows, late), added[0]['target_day'])
+
     def test_state_explains_methods_and_adaptive_choice(self):
         st = pe.state(self.rows, {'version': 'tahmin-v1', 'records': []}, dt.datetime(2099, 1, 1, tzinfo=dt.timezone.utc))
         self.assertEqual(st['version'], 'tahmin-v2'); self.assertEqual(len(st['order']), 10)
