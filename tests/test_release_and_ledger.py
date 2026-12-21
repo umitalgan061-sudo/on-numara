@@ -64,7 +64,7 @@ class AppendOnly(unittest.TestCase):
         led = json.loads((ROOT / 'data' / 'predictions.json').read_text(encoding='utf-8'))
         pe.verify_chain(led)
         first = [r for r in led['records'] if r['target_day'] == '2026-12-21']
-        self.assertEqual(len(first), 5)
+        self.assertEqual(len(first), 10)  # all ten methods were appended on 2026-12-21
         self.assertEqual(first[0]['id'], '72b2a52bc235143203d36c5295a1a4f96b265d126bae7bd0f02777f3345446a0')
         self.assertEqual(first[0]['numbers'], [16, 18, 20, 21, 27, 28, 31, 37, 38, 40])
 
