@@ -11,7 +11,7 @@ const PRIZE_TIERS=[0,6,7,8,9,10];
 const EXPECTED=22/80;
 const nf=new Intl.NumberFormat('tr-TR');
 const PAGE=25;
-let firstRenderDone=false, state=null, sortKey='n', sortDir=1, page=0, selectedNumber=null, simResult=[], scopeTouched=false;
+let firstRenderDone=false, state=null, sortKey='n', sortDir=1, page=0, selectedNumber=null, simResult=[], scopeTouched=false, offlineCopy=false;
 
 /* ---------- helpers ---------- */
 const el=(tag,txt,cls)=>{const e=document.createElement(tag);if(txt!=null)e.textContent=String(txt);if(cls)e.className=cls;return e};
@@ -33,7 +33,11 @@ function cell(v){ const td=el('td'); if(v&&typeof v==='object'&&v.nodeType)td.ap
 function rowsOf(tbody,values){ tbody.replaceChildren(...values.map(a=>{ const t=el('tr'); a.forEach(v=>t.append(cell(v))); return t; })); }
 function setMsg(id,text,kind){ const m=$(id); if(!m)return; m.textContent=text||''; m.classList.remove('error','ok'); if(kind)m.classList.add(kind); }
 function download(name,text,type){ const blob=new Blob([text],{type}); const a=el('a'); a.href=URL.createObjectURL(blob); a.download=name; document.body.append(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500); }
-function csvCell(v){ let s=String(v??''); if(/^[=+\-@\t\r]/.test(s))s="'"+s; return /[",\n;]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s; }
+function csvCell(v){ let s=String(v??''); if(/^[\s\u0000-\u001f]*[=+\-@]/.test(s))s="'"+s; return /[;"\r\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s; }
+function csvText(rows){ return '\ufeff'+rows.map(row=>row.map(csvCell).join(';')).join('\r\n')+'\r\n'; }
+function toCSV(rows){ return csvText([['tarih','cekilis','sayilar','durum','kaynaklar'],...rows.map(r=>[r.day,r.number??'',(r.numbers||[]).join(' '),r.status,(r.sources||[]).join(' ')])]); }
+function parseNumberList(value){ const raw=String(value??'').trim(); if(!raw)return {numbers:[],invalid:false}; const tokens=raw.split(/[\s,;]+/).filter(Boolean); if(tokens.some(x=>!/^\d+$/.test(x)))return {numbers:[],invalid:true}; return {numbers:tokens.map(Number),invalid:false}; }
+function parseIntegerField(id,label){ const raw=String($(id).value??'').trim(); if(!/^\d+$/.test(raw))throw new Error(label+' tam sayı olmalı.'); const n=Number(raw); if(!Number.isSafeInteger(n))throw new Error(label+' geçerli bir tam sayı olmalı.'); return n; }
 function toCSV(rows){ const out=['tarih,cekilis,sayilar,durum,kaynaklar']; rows.forEach(r=>out.push([r.day,r.number??'',(r.numbers||[]).join(' '),r.status,(r.sources||[]).join(' ')].map(csvCell).join(','))); return '\ufeff'+out.join('\n')+'\n'; }
 function isValidDraw(r,t){ return r&&validDay(r.day)&&r.day<=t&&VALID_STATUSES.includes(r.status)&&Array.isArray(r.numbers)&&r.numbers.length===22&&new Set(r.numbers).size===22&&r.numbers.every(n=>Number.isInteger(n)&&n>=1&&n<=80); }
 let validCache=null;
@@ -58,7 +62,7 @@ applyTheme(savedTheme==='light'||savedTheme==='dark'?savedTheme:(window.matchMed
 $('theme').addEventListener('click',()=>{ const t=root.dataset.theme==='dark'?'light':'dark'; applyTheme(t); try{localStorage.setItem('on-numara-theme',t)}catch(e){} if(state)try{ renderRecent(); }catch(e){} });
 
 /* ---------- simple / advanced view ---------- */
-function setAdv(on,persist){ root.dataset.adv=on?'1':'0'; const b=$('advtoggle'); if(b){ b.setAttribute('aria-pressed',String(on)); b.textContent=on?'Gelişmiş analizleri gizle':'Gelişmiş analizler'; } if(persist){ try{ localStorage.setItem('on-numara-adv',on?'1':'0'); }catch(e){} } }
+function setAdv(on,persist)
 function advTarget(){ const id=decodeURIComponent(location.hash.slice(1)); const t=id&&document.getElementById(id); return t&&t.closest('.adv')?t:null; }
 { let saved=null; try{ saved=localStorage.getItem('on-numara-adv'); }catch(e){} setAdv(saved==='1'||!!advTarget(),false); }
 $('advtoggle').addEventListener('click',()=>{ const on=root.dataset.adv!=='1'; setAdv(on,true); if(on){ const a=$('analiz'); if(a)a.scrollIntoView(); } });
@@ -105,11 +109,12 @@ function recentData(){
   else if(w==='custom'){ const f=$('customfrom').value, to=$('customto').value; d=d.filter(r=>(!f||r.day>=f)&&(!to||r.day<=to)); }
   return d;
 }
+function customRangeError(){ if($('recentwindow').value!=='custom')return ''; const f=$('customfrom').value, to=$('customto').value, t=today(); if(!f||!to)return 'Özel aralık için başlangıç ve bitiş tarihlerini seç.'; if(!validDay(f)||!validDay(to))return 'Geçerli başlangıç ve bitiş tarihleri gir.'; if(f>to)return 'Başlangıç tarihi bitiş tarihinden sonra olamaz.'; if(f>t||to>t)return 'Gelecek tarih içeren aralık seçilemez.'; return ''; }
 function renderRecent(){
-  const d=recentData(), n=d.length, scope=$('recentscope').value;
-  $('recentinfo').textContent=n+' kayıt · '+(d[0]?shortDate(d[0].day):'—')+' – '+(d.at(-1)?shortDate(d.at(-1).day):'—')+' · Ön kayıtlar resmî teyit değildir; kapsam tamlığı garanti edilmez.';
+const rangeError=customRangeError(), d=rangeError?[]:recentData(), n=d.length, scope=
+$('recentinfo').textContent=rangeError||n+' kayıt
   const empty=$('recentempty');
-  if(!n){ empty.hidden=false; $('useexploratory').hidden=scope==='exploratory'; $('recentemptytext').textContent=scope==='verified'?'Arşivde henüz resmî veya bağımsız olarak doğrulanmış çekiliş yok. Tek kaynaklı ön kayıtlarla keşifsel analiz yapabilirsin.':'Seçilen dönemde geçerli kayıt yok; daha geniş bir dönem seç.'; }
+if(!n){ empty.hidden=false;
   else empty.hidden=true;
   const stats=Array.from({length:80},(_,i)=>({n:i+1,count:0,p:null,ci:null,last:null}));
   for(const r of d)for(const x of r.numbers){ stats[x-1].count++; stats[x-1].last=r.day; }
@@ -132,7 +137,8 @@ $('useexploratory').addEventListener('click',()=>{ scopeTouched=true; $('recenta
 /* ---------- result checker ---------- */
 function renderCheckOptions(){ const sel=$('checkdraw'), cur=sel.value, rows=validDraws().slice().reverse(); sel.replaceChildren(...rows.map(r=>{ const o=el('option',shortDate(r.day)+' · No '+(r.number??'—')); o.value=r.day; return o; })); if(!rows.length){ const o=el('option','Kayıt yok'); o.value=''; sel.append(o); } if(rows.some(r=>r.day===cur))sel.value=cur; }
 $('checkform').addEventListener('submit',ev=>{ ev.preventDefault(); if(!state)return;
-  const nums=String($('checknums').value).split(/[^0-9]+/).filter(Boolean).map(Number), out=$('checkresult'); out.hidden=true;
+const parsed=parseNumberList($('checknums').value), nums=parsed.numbers, out=$('checkresult'); out.hidden=true;
+  if(parsed.invalid)return setMsg('checkhelp','Yalnızca tam sayıları boşluk, virgül veya noktalı virgülle ayır. Ondalık değer ve harf kullanma.','error');
   if(nums.length!==10)return setMsg('checkhelp','Tam olarak 10 sayı gir (şu an '+nums.length+' sayı var).','error');
   if(nums.some(n=>!Number.isInteger(n)||n<1||n>80))return setMsg('checkhelp','Sayılar 1 ile 80 arasında olmalı.','error');
   if(new Set(nums).size!==10)return setMsg('checkhelp','Aynı sayıyı iki kez giremezsin.','error');
@@ -174,7 +180,7 @@ $('archivestatus').addEventListener('change',()=>{ page=0; if(state)renderArchiv
 $('archiveyear').addEventListener('change',()=>{ page=0; if(state)renderArchive(); });
 $('prevpage').addEventListener('click',()=>{ page--; renderArchive(); $('arsiv').scrollIntoView(); });
 $('nextpage').addEventListener('click',()=>{ page++; renderArchive(); $('arsiv').scrollIntoView(); });
-$('csvall').addEventListener('click',()=>state&&download('on-numara-arsiv-'+today()+'.csv',toCSV((state.draws||[]).filter(r=>(r.numbers||[]).length)),'text/csv;charset=utf-8'));
+$('csvall').addEventListener('click',()=>state&&download('on-numara-arsiv-'+today()+'.csv',toCSV(state.draws||[]),'text/csv;charset=utf-8'));
 $('csvall2').addEventListener('click',()=>$('csvall').click());
 $('csvfiltered').addEventListener('click',()=>state&&download('on-numara-filtre-'+today()+'.csv',toCSV(archiveFiltered().slice().reverse()),'text/csv;charset=utf-8'));
 
@@ -207,7 +213,7 @@ function renderPool(){
 function renderProb(){
   const sim=simResult&&simResult.hits?simResult:null;
   rowsOf($('prob'),(state.prob||[]).map((p,k)=>{ let simCell='—';
-    if(sim){ const c=sim.hits[k], ci=wilson(c,sim.trials), ok=ci&&p>=ci[0]&&p<=ci[1]; simCell=pct(c/sim.trials)+' ('+(ok?'teoriyle uyumlu':'aralık dışında')+')'; }
+    if(sim){ const c=sim.hits[k], ci=wilson(c,sim.trials), inside=ci&&p>=ci[0]&&p<=ci[1]; simCell=pct(c/sim.trials)+' ('+(inside?'Wilson %95 aralığında':'Wilson %95 aralığı dışında')+')'; if(k===10&&c===0)simCell+=' · beklenen olay: '+num(sim.trials*p,3); }
     return [{v:k,c:'num'},{v:pct(p),c:'num'},{v:odds(p),c:'num'},{v:simCell,c:'num'}]; }).reverse());
 }
 
@@ -238,6 +244,7 @@ function renderIntegrity(){
 async function refresh(){
   const res=await fetch(MODE==='static'?'state.json':'/api/state',{cache:'no-cache'});
   if(!res.ok)throw new Error('HTTP '+res.status);
+  offlineCopy=res.headers.get('X-On-Numara-Offline')==='true';
   const data=await res.json();
   if(!data||!Array.isArray(data.draws))throw new Error('Beklenmeyen veri biçimi');
   state=data; validCache=null;
@@ -295,7 +302,7 @@ function summaryLine(p,last){ const pend=(p.pending||[]); let t='';
   if(pend.length)t+=shortDate(pend[0].target_day)+' çekilişi için '+pend.filter(r=>r.target_day===pend[0].target_day).length+' kolon kayıtlı, sonuç bekleniyor.';
   else if(p.preview)t+=shortDate(p.preview.target_day)+' çekilişinin kolonları henüz kayda geçmedi (önizleme).';
   return t+' Ayrıntılar 10 Kolon bölümünde.'; }
-function parseColumn(txt){ const nums=String(txt).split(/[^0-9]+/).filter(Boolean).map(Number); if(nums.length!==10)return [null,'Tam olarak 10 sayı gir (şu an '+nums.length+' sayı var).']; if(nums.some(n=>!Number.isInteger(n)||n<1||n>80))return [null,'Sayılar 1 ile 80 arasında olmalı.']; if(new Set(nums).size!==10)return [null,'Aynı sayıyı iki kez giremezsin.']; return [nums.sort((a,b)=>a-b),null]; }
+function parseColumn(txt){ const parsed=parseNumberList(txt), nums=parsed.numbers; if(parsed.invalid)return [null,'Yalnızca tam sayıları boşluk, virgül veya noktalı virgülle ayır. Ondalık değer ve harf kullanma.']; if(nums.length!==10)return [null,'Tam olarak 10 sayı gir (şu an '+nums.length+' sayı var).']; if(nums.some(n=>!Number.isSafeInteger(n)||n<1||n>80))return [null,'Sayılar 1 ile 80 arasında olmalı.']; if(new Set(nums).size!==10)return [null,'Aynı sayıyı iki kez giremezsin.']; return [nums.sort((a,b)=>a-b),null]; }
 function nextDrawDay(){ const p=state&&state.predictions; if(p&&p.next_target)return p.next_target; const last=(validDraws().at(-1)||{}).day||today(); return nextNominal(addDays(last>today()?last:today(),last>=today()?1:0)); }
 function renderAdaptive(p){ const box=$('predadaptive'), a=p.adaptive; if(!a||!a.totals){ box.hidden=true; return; }
   const ranked=Object.entries(a.totals).sort((x,y)=>y[1]-x[1]); const t=a.draws||a.window;
@@ -363,16 +370,15 @@ function renderMyColumns(){
   rowsOf($('mycolrows'),cols.length?cols.map(c=>{ const d=by[c.target]; const h=d&&PR?PR.hits(c.numbers,d.numbers):null; const del=el('button','Sil','btn ghost'); del.type='button'; del.addEventListener('click',()=>{ saveMyColumns(myColumns().filter(x=>x.id!==c.id)); renderMyColumns(); });
     return [new Date(c.at).toLocaleString('tr-TR',{dateStyle:'short',timeStyle:'short'})+' · '+(c.label||''),shortDate(c.target),colBalls(c.numbers,d&&d.numbers),h==null?'Çekiliş bekleniyor':h+' / 10'+(PRIZE_TIERS.includes(h)?' · ikramiye kademesi':''),del]; }):[[ 'Kayıtlı kolonun yok.','','','','' ]]);
 }
-$('predcsv').addEventListener('click',()=>{ const p=state&&state.predictions; if(!p)return; const out=['hedef,yontem,kolon,durum,isabet,ikramiye_kademesi,kayit_zamani,egitim_son_cekilis,kayit_kimligi'];
-  (p.records||[]).forEach(r=>out.push([r.target_day,methodName(r.method),r.numbers.join(' '),PSTATUS[r.status]||r.status,r.hits??'',r.prize_tier?'evet':(r.hits==null?'':'hayir'),r.created_at,r.train_last_day,r.id].map(csvCell).join(',')));
-  download('on-numara-tahmin-kayitlari.csv','\ufeff'+out.join('\n')+'\n','text/csv;charset=utf-8'); });
+$('predcsv').addEventListener('click',()=>{ const p=state&&state.predictions; if(!p)return; const rows=[['hedef','yontem','kolon','durum','isabet','ikramiye_kademesi','kayit_zamani','egitim_son_cekilis','kayit_kimligi']]; (p.records||[]).forEach(r=>rows.push([r.target_day,methodName(r.method),r.numbers.join(' '),PSTATUS[r.status]||r.status,r.hits??'',r.prize_tier?'evet':(r.hits==null?'':'hayir'),r.created_at,r.train_last_day,r.id])); download('on-numara-tahmin-kayitlari.csv',csvText(rows),'text/csv;charset=utf-8'); });
+$('mycsv').addEventListener('click',()=>{ const by={}; validDraws().forEach(r=>by[r.day]=r); const rows=[['kayit','hedef','yontem','kolon','isabet']]; myColumns().forEach(c=>{ const d=by[c.target]; rows.push([new Date(c.at).toISOString(),c.target,c.label||'',c.numbers.join(' '),d&&PR?PR.hits(c.numbers,d.numbers):'']); }); download('on-numara-kolonlarim.csv',csvText(rows),'text/csv;charset=utf-8'); });
 $('mycsv').addEventListener('click',()=>{ const by={}; validDraws().forEach(r=>by[r.day]=r); const out=['kayit,hedef,yontem,kolon,isabet'];
   myColumns().forEach(c=>{ const d=by[c.target]; out.push([new Date(c.at).toISOString(),c.target,c.label||'',c.numbers.join(' '),d&&PR?PR.hits(c.numbers,d.numbers):''].map(csvCell).join(',')); });
   download('on-numara-kolonlarim.csv','\ufeff'+out.join('\n')+'\n','text/csv;charset=utf-8'); });
 function nextAutoUpdate(){ const now=new Date(); for(let d=0;d<8;d++){ const base=new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate()+d)); const w=base.getUTCDay(), slots=[[1,17]]; if(w===1||w===5)slots.push([9,17],[19,37],[21,7]);
     for(const [h,m] of slots){ const t=new Date(base); t.setUTCHours(h,m); if(t>now)return t; } } return null; }
 $('mypredform').addEventListener('submit',ev=>{ ev.preventDefault(); if(!state||!PR)return setMsg('mypredstatus','Tahmin modülü yüklenemedi.','error');
-  let lo,hi; try{ [lo,hi]=PR.checkPool($('mylo').value,$('myhi').value); }catch(e){ return setMsg('mypredstatus',e.message,'error'); }
+let lo,hi; try{ lo=parseIntegerField('mylo','En küçük'); hi=parseIntegerField('myhi','En büyük'); [lo,hi]=PR.checkPool(
   const target=nextDrawDay(); if(!target)return setMsg('mypredstatus','Sıradaki çekiliş günü bulunamadı.','error');
   const m=$('mymethod').value, methods=m==='hepsi'?PR.ORDER:[m], cols=PR.predict(validDraws(),target,lo,hi,methods);
   myDraft={target,lo,hi,cols}; myRange=[lo,hi];
@@ -450,8 +456,8 @@ function mcHistory(){ try{ return JSON.parse(localStorage.getItem('on-numara-mc'
 function renderMCHistory(){ rowsOf($('mchistory'),mcHistory().map(h=>[new Date(h.at).toLocaleString('tr-TR'),{v:nf.format(h.trials),c:'num'},String(h.seed),{v:nf.format(h.hits10),c:'num'},{v:num(h.elapsed/1000,1)+' sn',c:'num'},h.fit])); }
 function setMC(running){ $('mcrun').disabled=running; $('mccancel').disabled=!running; }
 $('mcform').addEventListener('submit',ev=>{ ev.preventDefault(); if(!state)return;
-  const column=String($('mccolumn').value).split(/[^0-9]+/).filter(Boolean).map(Number);
-  if(column.length!==10||new Set(column).size!==10||column.some(n=>n<1||n>80))return setMsg('mcstatus','Kolon için 1–80 arasında 10 farklı sayı gir.','error');
+const parsed=parseNumberList($('mccolumn').value), column=parsed.numbers;
+if(parsed.invalid||column.length!==10||new Set(column).size!==10
   const trials=Number($('mctrials').value), seed=String($('mcseed').value).trim()||'0';
   if(worker)worker.terminate();
   try{ worker=new Worker('mc-worker.js'); }catch(e){ return setMsg('mcstatus','Tarayıcın arka plan hesaplamasını desteklemiyor.','error'); }
@@ -460,7 +466,7 @@ $('mcform').addEventListener('submit',ev=>{ ev.preventDefault(); if(!state)retur
     if(m.type==='progress'){ $('mcbar').style.width=(m.done/m.trials*100).toFixed(1)+'%'; setMsg('mcstatus',nf.format(m.done)+' / '+nf.format(m.trials)+' deneme · '+num(m.elapsed/1000,1)+' sn'); }
     else if(m.type==='done'){ simResult=m; renderProb(); setMC(false); worker.terminate(); worker=null;
       const fits=(state.prob||[]).filter((p,k)=>{ const ci=wilson(m.hits[k],m.trials); return ci&&p>=ci[0]&&p<=ci[1]; }).length;
-      setMsg('mcstatus',nf.format(m.trials)+' deneme '+num(m.elapsed/1000,1)+' saniyede tamamlandı. 11 eşleşme kategorisinin '+fits+' tanesinde teorik değer %95 aralığın içinde.','ok');
+      setMsg('mcstatus',nf.format(m.trials)+' deneme '+num(m.elapsed/1000,1)+' saniyede tamamlandı. 11 kategorinin '+fits+' tanesinde teorik değer Wilson %95 aralığının içinde. Bu bir uygunluk testi değildir; özellikle 10/10 gibi nadir olayları az denemeyle doğrulamaz.','ok');
       const h=mcHistory(); h.unshift({at:Date.now(),trials:m.trials,seed:m.seed,hits10:m.hits[10],elapsed:m.elapsed,fit:fits+' / 11'}); try{ localStorage.setItem('on-numara-mc',JSON.stringify(h.slice(0,10))); }catch(e){} renderMCHistory(); }
     else if(m.type==='error'){ setMC(false); setMsg('mcstatus',m.message,'error'); } };
   worker.onerror=()=>{ setMC(false); setMsg('mcstatus','Simülasyon beklenmedik biçimde durdu.','error'); };
@@ -480,7 +486,8 @@ function renderCombos(){
 $('sysn').addEventListener('change',()=>state&&renderCombos());
 function* kComb(arr,k,start=0,prefix=[]){ if(prefix.length===k){ yield prefix.slice(); return; } for(let i=start;i<=arr.length-(k-prefix.length);i++){ prefix.push(arr[i]); yield* kComb(arr,k,i+1,prefix); prefix.pop(); } }
 $('sysform').addEventListener('submit',ev=>{ ev.preventDefault(); if(!state)return;
-  const nums=String($('sysnums').value).split(/[^0-9]+/).filter(Boolean).map(Number), out=$('sysresult'); out.hidden=true; $('syscsv').disabled=true;
+const parsed=parseNumberList($('sysnums').value), nums=parsed.numbers, out=$('sysresult'); out.hidden=true; $('syscsv').disabled=true;
+  if(parsed.invalid)return setMsg('syshelp','Yalnızca tam sayıları boşluk, virgül veya noktalı virgülle ayır. Ondalık değer ve harf kullanma.','error');
   if(nums.length<10||nums.length>15)return setMsg('syshelp','10 ile 15 arasında sayı gir (şu an '+nums.length+').','error');
   if(nums.some(n=>n<1||n>80))return setMsg('syshelp','Sayılar 1 ile 80 arasında olmalı.','error');
   if(new Set(nums).size!==nums.length)return setMsg('syshelp','Aynı sayıyı iki kez giremezsin.','error');
@@ -494,7 +501,7 @@ $('sysform').addEventListener('submit',ev=>{ ev.preventDefault(); if(!state)retu
   const cover=new Set(sysColumns.flat()).size; box.append(el('p','Kolonlar '+cover+' farklı sayıyı kapsar; iki kolonun ortalama ortak sayısı '+num(sysColumns.length>1?(10*9/(sorted.length-1)):10,2)+'. Kolonlar bağımsız değildir.','note'));
   out.replaceChildren(box); out.hidden=false;
 });
-$('syscsv').addEventListener('click',()=>{ if(!sysColumns.length)return; download('on-numara-sistem-'+today()+'.csv','\ufeffkolon,sayilar\n'+sysColumns.map((c,i)=>(i+1)+','+c.join(' ')).join('\n')+'\n','text/csv;charset=utf-8'); });
+$('syscsv').addEventListener('click',()=>{ if(!sysColumns.length)return; download('on-numara-sistem-'+today()+'.csv',csvText([['kolon','sayilar'],...sysColumns.map((c,i)=>[i+1,c.join(' ')])]),'text/csv;charset=utf-8'); });
 
 /* ---------- backtesting ---------- */
 const MNAME={uniform:'Tekdüze referans',frequency:'Frekans',recency:'Yakınlık ağırlıklı',logistic:'Lojistik regresyon'};
@@ -538,8 +545,8 @@ function renderSystem(){
 }
 
 /* ---------- offline support and updates (static hosting only) ---------- */
-function showOffline(){ $('offlinebanner').classList.toggle('show',!navigator.onLine); if(state&&state.generated_at)$('offlinetext').textContent='Son kaydedilen arşiv kopyası gösteriliyor ('+new Date(state.generated_at).toLocaleString('tr-TR',{dateStyle:'short',timeStyle:'short'})+').'; if(state)try{renderSystem();}catch(e){} }
-window.addEventListener('online',showOffline); window.addEventListener('offline',showOffline); showOffline();
+function showOffline(){ const offline=!navigator.onLine||offlineCopy; $('offlinebanner').classList.toggle('show',offline); if(state&&state.generated_at)$('offlinetext').textContent=(offlineCopy&&navigator.onLine?'Sunucuya ulaşılamadı; tarayıcı önbelleğindeki son arşiv kopyası gösteriliyor (':'Son kaydedilen arşiv kopyası gösteriliyor (')+new Date(state.generated_at).toLocaleString('tr-TR',{dateStyle:'short',timeStyle:'short'})+').'; if(state)try{renderSystem();}catch(e){} }
+window.addEventListener('online',()=>{ load(); });
 let swReg=null;
 if(MODE==='static'&&'serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){
   window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').then(reg=>{ swReg=reg;
