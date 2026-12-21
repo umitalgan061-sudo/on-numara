@@ -37,6 +37,14 @@
           {
             "key": "Cross-Origin-Opener-Policy",
             "value": "same-origin"
+          },
+          {
+            "key": "Cross-Origin-Resource-Policy",
+            "value": "same-origin"
+          },
+          {
+            "key": "X-Permitted-Cross-Domain-Policies",
+            "value": "none"
           }
         ]
       },
@@ -88,8 +96,52 @@
             "value": "no-cache"
           }
         ]
+      },
+      {
+        "source": "/api/state",
+        "headers": [
+          {
+            "key": "Content-Type",
+            "value": "application/json; charset=utf-8"
+          },
+          {
+            "key": "Content-Disposition",
+            "value": "attachment; filename=\"on-numara-state.json\""
+          },
+          {
+            "key": "Cache-Control",
+            "value": "no-cache"
+          }
+        ]
+      },
+      {
+        "source": "/excel",
+        "headers": [
+          {
+            "key": "Content-Type",
+            "value": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+          },
+          {
+            "key": "Content-Disposition",
+            "value": "attachment; filename=\"On_Numara_Master_Database.xlsx\""
+          },
+          {
+            "key": "Cache-Control",
+            "value": "no-cache"
+          }
+        ]
       }
     ],
-    "target": "on-numara"
+    "target": "on-numara",
+    "rewrites": [
+      {
+        "source": "/api/state",
+        "destination": "/state.json"
+      },
+      {
+        "source": "/excel",
+        "destination": "/On_Numara_Master_Database.xlsx"
+      }
+    ]
   }
 }
