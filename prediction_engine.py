@@ -281,6 +281,9 @@ def state(rows, ledger=None, now=None):
     now = now or dt.datetime.now(dt.timezone.utc)
     records, live = evaluate_ledger(ledger, rows)
     target = next_target(rows, now)
+    recorded_days = {r['target_day'] for r in ledger.get('records', [])}
+    first = min(recorded_days) if recorded_days else None
+    missed = [r['day'] for r in clean(rows) if first and r['day'] >= first and r['day'] not in recorded_days]
     preview = None
     pending = [r for r in records if r['status'] == 'PENDING']
     if target and not any(r['target_day'] == target for r in records):
@@ -290,7 +293,8 @@ def state(rows, ledger=None, now=None):
     return dict(version=VERSION, pool=list(DEFAULT_POOL), methods=METHOD_NAMES, order=list(METHOD_ORDER),
                 theory=THEORY, expected_hits=EXPECTED_HITS, prize_probability=PRIZE_P,
                 cutoff=f'{CUTOFF_HOUR:02d}:00 (İstanbul)', next_target=target, preview=preview,
-                pending=pending, records=records[::-1][:250], record_count=len(records), live_summary=live,
+                pending=pending, records=records[::-1][:300], record_count=len(records), live_summary=live,
+                missed=missed, chain_verified=True, ledger_start=first,
                 chain_head=ledger['records'][-1]['id'] if ledger.get('records') else ZERO,
                 retrospective=retrospective(rows),
                 disclaimer='Kolonlar istatistiksel yöntemlerle seçilir. Adil bir çekilişte hiçbir yöntem 10 sayılık '

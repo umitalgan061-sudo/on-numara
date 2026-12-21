@@ -1,3 +1,14 @@
+# On Numara 10.3 — Sürüm notu
+
+Sürüm etiketi: 10.3.0. Yöntem sürümü değişmedi (tahmin-v1). Geliştirme promptu: `ON_NUMARA_10_3_PROMPT.md`.
+
+## 10.3'te eklenenler
+- Açık CSV düşükse kolonlar canlı sitedeki son arşiv kopyasıyla kaydedilir; yayın atlanır ve iş akışı hata verir.
+- Kolonu çekilişten önce kaydedilemeyen çekilişler state.json ve arayüzde listelenir.
+- Kayıtlı tahminler ve Kolonlarım için CSV.
+- Sistem Yönetimi'nde otomatik güncelleme takvimi, sıradaki çalışma ve kayıt defteri zinciri.
+- axe-core erişilebilirlik denetimi; soluk top kontrastı, ısı haritası renk kontrastı (metin rengi WCAG'e göre seçilir), ısı haritası düğmelerinin erişilebilir adı ve kaydırılan tabloların klavye erişimi düzeltildi.
+
 # On Numara 10.2 — Sürüm notu
 
 Sürüm etiketi: 10.2.0. Yöntem sürümü değişmedi: tahmin-v1 (kayıtlı kolonlarla karşılaştırılabilirlik korunur). Plan ve bulgular: `ON_NUMARA_10_2_PLAN.md`.

@@ -60,10 +60,17 @@ jobs:
       - run: pip install -r requirements.txt
       - run: python -m unittest discover -s tests -v
       - name: Audit public archive
+        id: audit
+        continue-on-error: true
         run: python scripts/audit_archive.py
       - name: Record prediction columns for the next draw (append-only ledger)
         run: |
-          python scripts/update_predictions.py --archive-csv archive-audit/source.csv
+          if [ "${{ steps.audit.outcome }}" = "success" ]; then
+            python scripts/update_predictions.py --archive-csv archive-audit/source.csv
+          else
+            echo "::warning::Public CSV unreachable; recording columns from the published archive copy"
+            python scripts/update_predictions.py --state-url https://on-numara.web.app/state.json
+          fi
           if ! git diff --quiet -- data/predictions.json || [ -n "$(git status --porcelain -- data/predictions.json)" ]; then
             git config user.name 'github-actions[bot]'
             git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
@@ -74,16 +81,21 @@ jobs:
             git push origin HEAD:main
           fi
       - name: Build expanded Hosting snapshot
+        if: steps.audit.outcome == 'success'
         run: python scripts/build_hosting.py --archive-csv archive-audit/source.csv
       - uses: actions/upload-artifact@v4
+        if: steps.audit.outcome == 'success'
         with:
           name: firebase-hosting-expanded
           path: public/
           retention-days: 7
       - run: python scripts/verify_workbook.py
+        if: steps.audit.outcome == 'success'
       - run: python scripts/quality_gate.py
+        if: steps.audit.outcome == 'success'
       - name: Guard existing live archive
         id: guard
+        if: steps.audit.outcome == 'success'
         run: python scripts/guard_release.py
       - name: Validate dedicated Firebase target
         if: steps.guard.outputs.publish == 'true'
@@ -151,3 +163,8 @@ jobs:
                       raise
                   time.sleep(5)
           PY
+      - name: Fail visibly when the public archive was unreachable
+        if: steps.audit.outcome != 'success'
+        run: |
+          echo "::error::Public CSV could not be audited; predictions were recorded from the published copy and the site was not redeployed."
+          exit 1

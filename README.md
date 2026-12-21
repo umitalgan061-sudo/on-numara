@@ -1,4 +1,4 @@
-# On Numara — Araştırma Laboratuvarı 10.2
+# On Numara — Araştırma Laboratuvarı 10.3
 
 On Numara çekilişleri için otomatik güncellenen arşiv, 5–41 aralığında tahmin kolonları ve bunların kayıtlı karnesi, betimleyici istatistik, olasılık, Monte Carlo, kombinasyon ve walk-forward backtesting platformu. Bahis veya kupon işlemi yoktur; kazanma garantisi veya tahmin üstünlüğü iddia edilmez. Adil çekilişlerde geçmiş sonuçlar gelecekteki sonuçları öngörmez.
 
@@ -18,6 +18,8 @@ On Numara çekilişleri için otomatik güncellenen arşiv, 5–41 aralığında
 | Hafıza | Değiştirilemez deney kaydı (SQLite); Hosting yayın sürümünün kaydını gösterir. |
 | Tahmin merkezi | Her çekilişten önce beş yöntemle 5–41 aralığından 10 sayılık kolon; `data/predictions.json` içinde zincirleme SHA-256 ile değiştirilemez kayıt; çekiliş sonrası isabet analizi, canlı karne ve son 200 çekilişlik geriye dönük karne. Tarayıcıda istenen aralıkla kolon üretme, cihazda kaydetme ve herhangi bir kolonu geçmişte analiz etme. |
 | Canlı veri | GitHub Actions açık CSV'yi (3 denemeyle) her gece, Pazartesi/Cuma öğlen (kolon kaydı güvenlik turu) ve akşam iki kez çeker, tahmin kaydını günceller ve yayınlar. Defterin yalnızca sona eklendiği her PR, push ve yayında denetlenir. |
+| Yedek kayıt | Açık CSV'ye ulaşılamazsa kolonlar canlı sitedeki son arşiv kopyasıyla yine çekilişten önce kaydedilir; yayın yapılmaz, iş akışı hata verir. Kaydedilemeyen çekilişler sitede listelenir. |
+| Erişilebilirlik | CI'daki gerçek tarayıcı testinde axe-core (WCAG 2.1 A/AA) telefon ve masaüstünde çalışır; ciddi ve kritik bulgu yayını durdurur. |
 | Excel | 61 sayfa; filtre, sabit başlık, açıklama, grafik, rapor bilgisi. |
 | PWA | Ana ekrana ekleme, çevrimdışı arşiv ve analiz, güncelleme bildirimi. |
 
