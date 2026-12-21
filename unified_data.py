@@ -112,7 +112,8 @@ def quality(rows):
     latest=max((r['day'] for r in valid),default=None)
     year=str(today.year); have={r['day'] for r in rows}
     cursor=_dt.date(today.year,1,1); missing=[]
-    while cursor<=today:
+    # Today's draw is not missing until the day is over; the evening run adds it.
+    while cursor<today:
         if cursor.weekday() in (0,4) and cursor.isoformat() not in have:missing.append(cursor.isoformat())
         cursor+=_dt.timedelta(days=1)
     bad=[r['day'] for r in valid if len(r['numbers'])!=22 or len(set(r['numbers']))!=22 or any(not 1<=x<=80 for x in r['numbers'])]
