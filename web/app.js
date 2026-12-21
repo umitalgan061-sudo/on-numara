@@ -11,7 +11,7 @@ const PRIZE_TIERS=[0,6,7,8,9,10];
 const EXPECTED=22/80;
 const nf=new Intl.NumberFormat('tr-TR');
 const PAGE=25;
-let firstRenderDone=false, state=null, sortKey='n', sortDir=1, page=0, selectedNumber=null, simResult=[], scopeTouched=false, offlineCopy=false;
+let firstRenderDone=false, state=null, sortKey='n', sortDir=1, page=0, selectedNumber=null, simResult=[], scopeTouched=false;
 
 /* ---------- helpers ---------- */
 const el=(tag,txt,cls)=>{const e=document.createElement(tag);if(txt!=null)e.textContent=String(txt);if(cls)e.className=cls;return e};
@@ -35,7 +35,7 @@ function setMsg(id,text,kind){ const m=$(id); if(!m)return; m.textContent=text||
 function download(name,text,type){ const blob=new Blob([text],{type}); const a=el('a'); a.href=URL.createObjectURL(blob); a.download=name; document.body.append(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500); }
 function csvCell(v){ let s=String(v??''); if(/^[\s\u0000-\u001f]*[=+\-@]/.test(s))s="'"+s; return /[;"\r\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s; }
 function csvText(rows){ return '\ufeff'+rows.map(row=>row.map(csvCell).join(';')).join('\r\n')+'\r\n'; }
-function toCSV(rows){ return csvText([['tarih','cekilis','sayilar','durum','kaynaklar'],...rows.map(r=>[r.day,r.number??'',(r.numbers||[]).join(' '),r.status,(r.sources||[]).join(' ')])]); }
+function toCSV(rows){ return csvText([['tarih','cekilis','sayilar','durum','kaynaklar','lisans_atfi'],...rows.map(r=>{ const src=(r.sources||[]).join(' '); const attribution=/lotobak/i.test(src)?'Lotobak (lotobak.com.tr/veri), CC BY 4.0; resmî veri: Milli Piyango Online':'Kaynak ve lisans koşullarını kontrol edin'; return [r.day,r.number??'',(r.numbers||[]).join(' '),r.status,src,attribution]; })]); }
 function parseNumberList(value){ const raw=String(value??'').trim(); if(!raw)return {numbers:[],invalid:false}; const tokens=raw.split(/[\s,;]+/).filter(Boolean); if(tokens.some(x=>!/^\d+$/.test(x)))return {numbers:[],invalid:true}; return {numbers:tokens.map(Number),invalid:false}; }
 function parseIntegerField(id,label){ const raw=String($(id).value??'').trim(); if(!/^\d+$/.test(raw))throw new Error(label+' tam sayı olmalı.'); const n=Number(raw); if(!Number.isSafeInteger(n))throw new Error(label+' geçerli bir tam sayı olmalı.'); return n; }
 function isValidDraw(r,t){ return r&&validDay(r.day)&&r.day<=t&&VALID_STATUSES.includes(r.status)&&Array.isArray(r.numbers)&&r.numbers.length===22&&new Set(r.numbers).size===22&&r.numbers.every(n=>Number.isInteger(n)&&n>=1&&n<=80); }
@@ -61,7 +61,7 @@ applyTheme(savedTheme==='light'||savedTheme==='dark'?savedTheme:(window.matchMed
 $('theme').addEventListener('click',()=>{ const t=root.dataset.theme==='dark'?'light':'dark'; applyTheme(t); try{localStorage.setItem('on-numara-theme',t)}catch(e){} if(state)try{ renderRecent(); }catch(e){} });
 
 /* ---------- simple / advanced view ---------- */
-function setAdv(on,persist)
+function setAdv(on,persist){ root.dataset.adv=on?'1':'0'; const b=$('advtoggle'); if(b){ b.setAttribute('aria-pressed',String(on)); b.setAttribute('aria-expanded',String(on)); b.textContent=on?'Gelişmiş analizleri gizle':'Gelişmiş analizler'; } if(persist){ try{ localStorage.setItem('on-numara-adv',on?'1':'0'); }catch(e){} } }
 function advTarget(){ const id=decodeURIComponent(location.hash.slice(1)); const t=id&&document.getElementById(id); return t&&t.closest('.adv')?t:null; }
 { let saved=null; try{ saved=localStorage.getItem('on-numara-adv'); }catch(e){} setAdv(saved==='1'||!!advTarget(),false); }
 $('advtoggle').addEventListener('click',()=>{ const on=root.dataset.adv!=='1'; setAdv(on,true); if(on){ const a=$('analiz'); if(a)a.scrollIntoView(); } });
@@ -110,10 +110,10 @@ function recentData(){
 }
 function customRangeError(){ if($('recentwindow').value!=='custom')return ''; const f=$('customfrom').value, to=$('customto').value, t=today(); if(!f||!to)return 'Özel aralık için başlangıç ve bitiş tarihlerini seç.'; if(!validDay(f)||!validDay(to))return 'Geçerli başlangıç ve bitiş tarihleri gir.'; if(f>to)return 'Başlangıç tarihi bitiş tarihinden sonra olamaz.'; if(f>t||to>t)return 'Gelecek tarih içeren aralık seçilemez.'; return ''; }
 function renderRecent(){
-const rangeError=customRangeError(), d=rangeError?[]:recentData(), n=d.length, scope=
-$('recentinfo').textContent=rangeError||n+' kayıt
+  const rangeError=customRangeError(), d=rangeError?[]:recentData(), n=d.length, scope=$('recentscope').value;
+  $('recentinfo').textContent=rangeError||n+' kayıt · '+(d[0]?shortDate(d[0].day):'—')+' – '+(d.at(-1)?shortDate(d.at(-1).day):'—')+' · Ön kayıtlar resmî teyit değildir; kapsam tamlığı garanti edilmez.'+(n>0&&n<20?' · Küçük örneklem (n<20); oranlar kararsızdır.':'');
   const empty=$('recentempty');
-if(!n){ empty.hidden=false;
+  if(!n){ empty.hidden=false; $('useexploratory').hidden=!!rangeError||scope==='exploratory'; $('recentemptytext').textContent=rangeError||(scope==='verified'?'Arşivde henüz resmî veya bağımsız olarak doğrulanmış çekiliş yok. Tek kaynaklı ön kayıtlarla keşifsel analiz yapabilirsin.':'Seçilen dönemde geçerli kayıt yok; daha geniş bir dönem seç.'); }
   else empty.hidden=true;
   const stats=Array.from({length:80},(_,i)=>({n:i+1,count:0,p:null,ci:null,last:null}));
   for(const r of d)for(const x of r.numbers){ stats[x-1].count++; stats[x-1].last=r.day; }
@@ -136,7 +136,7 @@ $('useexploratory').addEventListener('click',()=>{ scopeTouched=true; $('recenta
 /* ---------- result checker ---------- */
 function renderCheckOptions(){ const sel=$('checkdraw'), cur=sel.value, rows=validDraws().slice().reverse(); sel.replaceChildren(...rows.map(r=>{ const o=el('option',shortDate(r.day)+' · No '+(r.number??'—')); o.value=r.day; return o; })); if(!rows.length){ const o=el('option','Kayıt yok'); o.value=''; sel.append(o); } if(rows.some(r=>r.day===cur))sel.value=cur; }
 $('checkform').addEventListener('submit',ev=>{ ev.preventDefault(); if(!state)return;
-const parsed=parseNumberList($('checknums').value), nums=parsed.numbers, out=$('checkresult'); out.hidden=true;
+  const parsed=parseNumberList($('checknums').value), nums=parsed.numbers, out=$('checkresult'); out.hidden=true;
   if(parsed.invalid)return setMsg('checkhelp','Yalnızca tam sayıları boşluk, virgül veya noktalı virgülle ayır. Ondalık değer ve harf kullanma.','error');
   if(nums.length!==10)return setMsg('checkhelp','Tam olarak 10 sayı gir (şu an '+nums.length+' sayı var).','error');
   if(nums.some(n=>!Number.isInteger(n)||n<1||n>80))return setMsg('checkhelp','Sayılar 1 ile 80 arasında olmalı.','error');
@@ -374,7 +374,7 @@ $('mycsv').addEventListener('click',()=>{ const by={}; validDraws().forEach(r=>b
 function nextAutoUpdate(){ const now=new Date(); for(let d=0;d<8;d++){ const base=new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate()+d)); const w=base.getUTCDay(), slots=[[1,17]]; if(w===1||w===5)slots.push([9,17],[19,37],[21,7]);
     for(const [h,m] of slots){ const t=new Date(base); t.setUTCHours(h,m); if(t>now)return t; } } return null; }
 $('mypredform').addEventListener('submit',ev=>{ ev.preventDefault(); if(!state||!PR)return setMsg('mypredstatus','Tahmin modülü yüklenemedi.','error');
-let lo,hi; try{ lo=parseIntegerField('mylo','En küçük'); hi=parseIntegerField('myhi','En büyük'); [lo,hi]=PR.checkPool(
+  let lo,hi; try{ lo=parseIntegerField('mylo','En küçük'); hi=parseIntegerField('myhi','En büyük'); [lo,hi]=PR.checkPool(lo,hi); }catch(e){ return setMsg('mypredstatus',e.message,'error'); }
   const target=nextDrawDay(); if(!target)return setMsg('mypredstatus','Sıradaki çekiliş günü bulunamadı.','error');
   const m=$('mymethod').value, methods=m==='hepsi'?PR.ORDER:[m], cols=PR.predict(validDraws(),target,lo,hi,methods);
   myDraft={target,lo,hi,cols}; myRange=[lo,hi];
@@ -452,8 +452,8 @@ function mcHistory(){ try{ return JSON.parse(localStorage.getItem('on-numara-mc'
 function renderMCHistory(){ rowsOf($('mchistory'),mcHistory().map(h=>[new Date(h.at).toLocaleString('tr-TR'),{v:nf.format(h.trials),c:'num'},String(h.seed),{v:nf.format(h.hits10),c:'num'},{v:num(h.elapsed/1000,1)+' sn',c:'num'},h.fit])); }
 function setMC(running){ $('mcrun').disabled=running; $('mccancel').disabled=!running; }
 $('mcform').addEventListener('submit',ev=>{ ev.preventDefault(); if(!state)return;
-const parsed=parseNumberList($('mccolumn').value), column=parsed.numbers;
-if(parsed.invalid||column.length!==10||new Set(column).size!==10
+  const parsed=parseNumberList($('mccolumn').value), column=parsed.numbers;
+  if(parsed.invalid||column.length!==10||new Set(column).size!==10||column.some(n=>!Number.isSafeInteger(n)||n<1||n>80))return setMsg('mcstatus','Kolon için 1–80 arasında 10 farklı tam sayıyı boşluk, virgül veya noktalı virgülle ayır.','error');
   const trials=Number($('mctrials').value), seed=String($('mcseed').value).trim()||'0';
   if(worker)worker.terminate();
   try{ worker=new Worker('mc-worker.js'); }catch(e){ return setMsg('mcstatus','Tarayıcın arka plan hesaplamasını desteklemiyor.','error'); }
@@ -482,7 +482,7 @@ function renderCombos(){
 $('sysn').addEventListener('change',()=>state&&renderCombos());
 function* kComb(arr,k,start=0,prefix=[]){ if(prefix.length===k){ yield prefix.slice(); return; } for(let i=start;i<=arr.length-(k-prefix.length);i++){ prefix.push(arr[i]); yield* kComb(arr,k,i+1,prefix); prefix.pop(); } }
 $('sysform').addEventListener('submit',ev=>{ ev.preventDefault(); if(!state)return;
-const parsed=parseNumberList($('sysnums').value), nums=parsed.numbers, out=$('sysresult'); out.hidden=true; $('syscsv').disabled=true;
+  const parsed=parseNumberList($('sysnums').value), nums=parsed.numbers, out=$('sysresult'); out.hidden=true; $('syscsv').disabled=true;
   if(parsed.invalid)return setMsg('syshelp','Yalnızca tam sayıları boşluk, virgül veya noktalı virgülle ayır. Ondalık değer ve harf kullanma.','error');
   if(nums.length<10||nums.length>15)return setMsg('syshelp','10 ile 15 arasında sayı gir (şu an '+nums.length+').','error');
   if(nums.some(n=>n<1||n>80))return setMsg('syshelp','Sayılar 1 ile 80 arasında olmalı.','error');
@@ -542,7 +542,7 @@ function renderSystem(){
 
 /* ---------- offline support and updates (static hosting only) ---------- */
 function showOffline(){ const offline=!navigator.onLine||offlineCopy; $('offlinebanner').classList.toggle('show',offline); if(state&&state.generated_at)$('offlinetext').textContent=(offlineCopy&&navigator.onLine?'Sunucuya ulaşılamadı; tarayıcı önbelleğindeki son arşiv kopyası gösteriliyor (':'Son kaydedilen arşiv kopyası gösteriliyor (')+new Date(state.generated_at).toLocaleString('tr-TR',{dateStyle:'short',timeStyle:'short'})+').'; if(state)try{renderSystem();}catch(e){} }
-window.addEventListener('online',()=>{ load(); });
+window.addEventListener('online',()=>{ load(); }); window.addEventListener('offline',showOffline); showOffline();
 let swReg=null;
 if(MODE==='static'&&'serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){
   window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').then(reg=>{ swReg=reg;
