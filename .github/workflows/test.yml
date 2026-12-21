@@ -23,6 +23,7 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - name: Browser checks (mobile and desktop)
         run: |
+          cp node_modules/axe-core/axe.min.js public/__axe-test.js
           python -m http.server 8765 --directory public &
           mkdir -p screenshots
           node --input-type=module <<'JS'
@@ -139,7 +140,7 @@ jobs:
               const sw = await page.evaluate(()=>Promise.race([navigator.serviceWorker.ready.then(()=>true),new Promise(r=>setTimeout(()=>r(false),10000))]));
               assert.equal(sw,true);
               // Accessibility: axe-core, WCAG 2 A/AA rules; serious and critical findings fail the build.
-              await page.addScriptTag({path:'node_modules/axe-core/axe.min.js'});
+              await page.addScriptTag({url:'/__axe-test.js'});  // same-origin file so the page CSP allows it (test build only)
               const axeResult = await page.evaluate(async () => await window.axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa']}}));
               const blocking = axeResult.violations.filter(v => v.impact==='serious' || v.impact==='critical');
               for (const v of blocking) console.log(vp.name, v.impact, v.id, v.help, v.nodes.slice(0,5).map(n => n.target.join(' ')+' :: '+(n.failureSummary||'').replace(/\s+/g,' ').slice(0,200)));
