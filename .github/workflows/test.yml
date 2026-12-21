@@ -230,7 +230,7 @@ jobs:
             const offline = await browser.newPage({viewport:{width:360,height:780}});
             await offline.goto('http://localhost:8765/');
             await offline.locator('#latestballs .ball').first().waitFor();
-            await offline.evaluate(()=>navigator.serviceWorker.ready);
+            await offline.evaluate(()=>navigator.serviceWorker.ready.then(()=>true));
             await offline.reload();
             await offline.locator('#latestballs .ball').first().waitFor();
             await offline.context().setOffline(true);
