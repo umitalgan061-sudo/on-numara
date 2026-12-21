@@ -234,7 +234,7 @@ footer.site p{margin:0 0 8px}
 <noscript><div class="banner info" style="display:block" role="alert">Bu sayfanın arşiv, istatistik ve etkileşimli analizlerini yüklemek için JavaScript gerekir. JavaScript kapalıyken verileri <a href="/api/state" download="on-numara-state.json">JSON</a> veya <a href="/excel" download="On_Numara_Master_Database.xlsx">Excel</a> olarak indirebilirsin.</div></noscript>
 <details class="notice" open>
  <summary>Tahmin kolonları istatistiksel deneydir; kazanma garantisi yoktur, kupon veya bahis hizmeti verilmez.</summary>
- <p>Adil çekilişlerde geçmiş sayılar gelecekteki sonuçları öngörmez. Buradaki tablolar betimleyici istatistiktir; kazanma garantisi veya satın alma önerisi değildir. Arşiv henüz tam değildir ve kayıtların çoğu tek kaynaklı ön kayıttır, resmî teyit sayılmaz. <span class="static-note">Bu web sürümü arşivi her Pazartesi ve Cuma çekilişinden sonra ve her gece otomatik günceller; elle içe aktarma ve yedekleme yerel uygulamada çalışır.</span> Şans oyunları 18 yaşından küçükler için yasaktır.</p>
+ <p>Adil çekilişlerde geçmiş sayılar gelecekteki sonuçları öngörmez. Buradaki tablolar betimleyici istatistiktir; kazanma garantisi veya satın alma önerisi değildir. Arşiv henüz tam değildir ve kayıtların çoğu tek kaynaklı ön kayıttır, resmî teyit sayılmaz. <span class="static-note">Bu web sürümü arşivi her Pazartesi ve Cuma çekilişinden sonra ve her gece otomatik günceller; bu yayımlanan web sürümünde elle CSV içe aktarma ve yerel yedekleme özelliği bulunmaz.</span> Şans oyunları 18 yaşından küçükler için yasaktır.</p>
 </details>
 <div class="banner info" id="updatebanner" role="status"><b>Yeni sürüm hazır.</b> Sayfayı yenileyince en güncel arşiv ve özellikler yüklenir. <button class="btn" type="button" id="applyupdate">Yenile</button></div>
 <div class="banner info" id="offlinebanner" role="status"><b>Çevrimdışısın.</b> <span id="offlinetext">Son kaydedilen arşiv kopyası gösteriliyor.</span></div>
@@ -272,7 +272,7 @@ footer.site p{margin:0 0 8px}
 
 <section class="card" id="tahmin" aria-labelledby="h-tahmin">
  <h2 id="h-tahmin">Sıradaki çekiliş için 10 kolon</h2>
- <p class="lead">Her Pazartesi ve Cuma çekilişinden önce 10 farklı yöntemle 5–41 aralığından 10'ar sayılık 10 kolon seçilir. Kolonlar çekilişten önce değiştirilemez biçimde kaydedilir, sonuç gelince her birinin kaç sayı tutturduğu yazılır. Her kolonun altında nasıl seçildiği anlatılır; "Kopyala" ile sayıları alabilirsin.</p>
+ <p class="lead">Her Pazartesi ve Cuma için nominal takvimle 10 farklı yöntemle 5–41 aralığından 10'ar sayılık 10 kolon seçilir. Resmî takvimdeki bayram, iptal veya ertelemeler otomatik teyit edilmez. Kolonlar çekilişten önce hash-zincirli deftere ve depo commit geçmişine kaydedilir; zincir sonradan değişikliği fark ettirir, fakat harici zaman damgası veya bağımsız dijital imza değildir. Sonuç gelince her birinin kaç sayı tutturduğu yazılır. Her kolonun altında nasıl seçildiği anlatılır; "Kopyala" ile sayıları alabilirsin.</p>
  <p class="note" id="preddisclaimer">Kolonlar istatistiksel yöntemlerle seçilir. Adil bir çekilişte hiçbir yöntem 10 sayılık kolonun beklenen isabetini (2,75) artıramaz; kazanma garantisi yoktur.</p>
  <div class="pick" id="predadaptive" hidden></div>
  <h3>Sıradaki çekiliş</h3>
@@ -438,7 +438,7 @@ footer.site p{margin:0 0 8px}
   <div><h3>Zaman pencereleri</h3><div class="scroll"><table><caption class="sr">5–41 havuzu için zaman pencereleri</caption><thead><tr><th scope="col">Pencere</th><th scope="col" class="num">Kayıt</th><th scope="col" class="num">Ortalama</th><th scope="col" class="num">En az 10</th></tr></thead><tbody id="poolwindows"></tbody></table></div></div>
  </div>
  <h3>44 ardışık havuz karşılaştırması</h3>
- <p class="note">Betimleyicidir; çoklu karşılaştırma yanlılığına açıktır, tahmin sıralaması değildir.</p>
+ <p class="note">Bu 44 aralık, veri görüldükten sonra karşılaştırılan keşifsel pencerelerdir. Çoklu karşılaştırma düzeltmesi uygulanmaz ve p-değeri hesaplanmaz; betimleyicidir, tahmin sıralaması veya 5–41 havuzunun üstünlüğüne kanıt değildir.</p>
  <div class="scroll"><table><caption class="sr">44 alternatif sayı havuzunun betimleyici karşılaştırması</caption><thead><tr><th scope="col">Aralık</th><th scope="col" class="num">Kayıt</th><th scope="col" class="num">Ortalama</th></tr></thead><tbody id="poolalternatives"></tbody></table></div>
 </section>
 
@@ -619,7 +619,8 @@ footer.site p{margin:0 0 8px}
 </main>
 <footer class="site"><div class="wrap">
  <p>On Numara Araştırma Laboratuvarı bağımsız ve ticari olmayan bir istatistik projesidir; Milli Piyango veya oyun işletmecisiyle bağlantısı yoktur. Bahis veya kupon satışı yapmaz; tahmin kolonları kazanma garantisi vermez ve her kolonun başarısı açıkça kayıt altında tutulur.</p>
- <p>Şans oyunları 18 yaşından küçükler için yasaktır. Resmî sonuç ve ikramiye bilgisi için işletmecinin kendi kanallarını esas al.</p>
+ <p>Şans oyunları 18 yaşından küçükler için yasaktır. Resmî sonuç ve ikramiye bilgisi için işletmecinin kendi kanallarını esas al.
+ <p>Gizlilik: Tema, gelişmiş görünüm, Monte Carlo geçmişi ve kaydettiğin kolonlar bu tarayıcının localStorage alanında saklanır. Bu web sürümü bu kişisel kayıtları sunucuya göndermez; tarayıcı verilerini temizlersen kayıtlar silinir.</p></p>
  <p>Kaynak: Lotobak (lotobak.com.tr) · Resmi veri: Milli Piyango Online (Sisal Şans). Veri derlemesi CC BY 4.0 lisanslıdır; <a href="https://www.lotobak.com.tr/veri/" rel="noopener noreferrer" target="_blank">Lotobak veri sayfası</a>. Dışa aktarılan dosyalarda bu kaynak satırını koru.</p>
  <p>Kumarla ilgili davranışın için destek arıyorsan Yeşilay YEDAM danışmanlık hattına <a href="tel:115">115</a> (<a href="https://yedam.org.tr/telefon-ile-danismanlik" rel="noopener noreferrer" target="_blank">YEDAM telefon danışmanlığı</a>) üzerinden ulaşabilirsin.</p>
 </div></footer>
