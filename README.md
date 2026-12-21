@@ -5,7 +5,9 @@ On Numara çekilişleri için otomatik güncellenen arşiv, 5–41 aralığında
 - Canlı (salt okunur): https://on-numara.web.app/ — Firebase projesi `projelerim-8fecd`, tek hedef `on-numara`.
 - Yerel uygulama (tam özellik): Windows'ta `BASLAT.bat`; diğerlerinde Python 3.10+, `pip install -r requirements.txt`, `python app.py` → http://127.0.0.1:8788/
 
-## Gerçek durum (21 Aralık 2026)\n\n10.6 denetim dalı; sayısal giriş doğrulaması, Excel uyumlu CSV ayraçları/atıf bilgisi, eski ve yeni JSON/Excel rotaları, çevrimdışı önbellek bildirimi, açıklayıcı Monte Carlo metinleri ve WCAG 2.2 tarayıcı kapısını güçlendirir.
+## Gerçek durum (21 Aralık 2026)
+
+10.6 denetim dalı; sayısal giriş doğrulaması, Excel uyumlu CSV ayraçları/atıf bilgisi, eski ve yeni JSON/Excel rotaları, çevrimdışı önbellek bildirimi, açıklayıcı Monte Carlo metinleri ve WCAG 2.2 tarayıcı kapısını güçlendirir.
 | Alan | Durum |
 |---|---|
 | Arşiv | 2002 (21), 2003–Kasım 2012 (517, yeni kurtarıldı), Ağustos 2020 sonrası açık CSV. Aralık 2012–Temmuz 2020 eksik. |
