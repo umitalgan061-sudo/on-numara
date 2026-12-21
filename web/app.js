@@ -293,11 +293,11 @@ function renderLastScored(p){ const recs=(p.records||[]).filter(r=>r.status==='S
   const day=recs[0].target_day, rows=recs.filter(r=>r.target_day===day), drawn=(validDraws().find(r=>r.day===day)||{}).numbers;
   const order=p.order||[]; rows.sort((a,b)=>order.indexOf(a.method)-order.indexOf(b.method));
   const best=rows.reduce((a,r)=>r.hits>a.hits?r:a,rows[0]), mean=rows.reduce((a,r)=>a+r.hits,0)/rows.length;
-  $('predlastnote').textContent=longDate(day)+' çekilişi: yöntemler ortalama '+num(mean,2)+' sayı tutturdu (rastgele bir kolonda beklenen 2,75). En iyi sonuç '+best.hits+' / 10 ile '+methodName(best.method)+'.';
+  $('predlastnote').textContent=longDate(day)+' çekilişi: yöntemler ortalama '+num(mean,2)+' sayı tutturdu (rastgele bir kolonda beklenen 2,75). En yüksek tekil isabet '+best.hits+' / 10 ile '+methodName(best.method)+'.';
   box.replaceChildren(...rows.map(r=>predCard(methodName(r.method),r.numbers,(r.matched&&r.matched.length?'Tutan: '+r.matched.join(', '):'Tutan sayı yok')+(r.prize_tier?' · ikramiye kademesi':''),drawn,r.hits+' / 10')));
   $('predsummary').textContent=summaryLine(p,{day,best,mean}); }
 function summaryLine(p,last){ const pend=(p.pending||[]); let t='';
-  if(last)t='Son tahminler ('+shortDate(last.day)+'): en iyi '+last.best.hits+' / 10 ('+methodName(last.best.method)+'), ortalama '+num(last.mean,2)+'; rastgele kolonda beklenen 2,75. ';
+  if(last)t='Son tahminler ('+shortDate(last.day)+'): en yüksek tekil isabet '+last.best.hits+' / 10 ('+methodName(last.best.method)+'), ortalama '+num(last.mean,2)+'; rastgele kolonda beklenen 2,75. ';
   if(pend.length)t+=shortDate(pend[0].target_day)+' çekilişi için '+pend.filter(r=>r.target_day===pend[0].target_day).length+' kolon kayıtlı, sonuç bekleniyor.';
   else if(p.preview)t+=shortDate(p.preview.target_day)+' çekilişinin kolonları henüz kayda geçmedi (önizleme).';
   return t+' Ayrıntılar 10 Kolon bölümünde.'; }
@@ -305,7 +305,7 @@ function parseColumn(txt){ const parsed=parseNumberList(txt), nums=parsed.number
 function nextDrawDay(){ const p=state&&state.predictions; if(p&&p.next_target)return p.next_target; const last=(validDraws().at(-1)||{}).day||today(); return nextNominal(addDays(last>today()?last:today(),last>=today()?1:0)); }
 function renderAdaptive(p){ const box=$('predadaptive'), a=p.adaptive; if(!a||!a.totals){ box.hidden=true; return; }
   const ranked=Object.entries(a.totals).sort((x,y)=>y[1]-x[1]); const t=a.draws||a.window;
-  box.replaceChildren(el('b','Kendini güncelleyen yöntemin seçimi: '+methodName(a.chosen)),el('p','Site, '+longDate(a.target_day)+' çekilişinden önceki son '+nf.format(t)+' çekilişte diğer 9 yöntemi yeniden sınadı. En çok sayı tutturan '+methodName(a.chosen)+' oldu ('+nf.format(a.totals[a.chosen])+' sayı, çekiliş başına '+num(a.totals[a.chosen]/Math.max(1,t),2)+'). Sıradakiler: '+ranked.slice(1,3).map(([m,v])=>methodName(m)+' '+nf.format(v)).join(', ')+'. Bu seçim her çekilişten sonra kendiliğinden yenilenir; kazanma şansını artırdığı anlamına gelmez.'));
+  box.replaceChildren(el('b','Kendini güncelleyen yöntemin seçimi: '+methodName(a.chosen)),el('p','Site, '+longDate(a.target_day)+' çekilişinden önceki son '+nf.format(t)+' çekilişte diğer 9 yöntemi yeniden sınadı. En çok sayı tutturan '+methodName(a.chosen)+' oldu ('+nf.format(a.totals[a.chosen])+' sayı, çekiliş başına '+num(a.totals[a.chosen]/Math.max(1,t),2)+'). Sıradakiler: '+ranked.slice(1,3).map(([m,v])=>methodName(m)+' '+nf.format(v)).join(', ')+'. Bu seçim her çekilişten sonra yenilenir; kazanma şansını artırdığı anlamına gelmez. Son 30 çekilişten en yüksek görünen yöntemi seçmek seçim yanlılığı ve ortalamaya dönüş riski taşır; geçmiş pencere gelecek üstünlüğü kanıtlamaz.'));
   box.hidden=false; }
 function renderMethodHelp(p){ const dl=$('methodhelp'); if(!dl||!p.plain)return; dl.replaceChildren(...(p.order||Object.keys(p.plain)).flatMap(m=>[el('dt',methodName(m)),el('dd',p.plain[m])])); }
 function renderReport(){ const ul=$('reportlist'); if(!ul||!state)return; const items=[]; const add=(t,strong)=>{ const li=el('li'); if(strong){ li.append(el('b',strong),' '); } li.append(t); items.push(li); };
@@ -315,10 +315,10 @@ function renderReport(){ const ul=$('reportlist'); if(!ul||!state)return; const 
   add('Çıkan 22 sayının '+inPool.length+' tanesi '+lo+'–'+hi+' aralığındaydı ('+inPool.join(', ')+'). Bu aralık için ortalama '+num(22*(hi-lo+1)/80,1)+' beklenir.',longDate(last.day)+':');
   const scored=(p.records||[]).filter(r=>r.status==='SCORED'&&r.target_day===last.day);
   if(scored.length){ const best=scored.reduce((a,r)=>r.hits>a.hits?r:a,scored[0]), mean=scored.reduce((a,r)=>a+r.hits,0)/scored.length, prize=scored.filter(r=>r.prize_tier).length;
-    add('Kayıtlı '+scored.length+' kolon ortalama '+num(mean,2)+' sayı tutturdu (rastgele bir kolonda beklenen 2,75). En iyisi '+best.hits+' / 10 ile '+methodName(best.method)+'.'+(prize?' '+prize+' kolon ikramiye alan sonuca ulaştı.':' İkramiye alan sonuca ulaşan kolon olmadı.'),'Kayıtlı kolonlar:'); }
+    add('Kayıtlı '+scored.length+' kolon ortalama '+num(mean,2)+' sayı tutturdu (rastgele bir kolonda beklenen 2,75). En yüksek tekil isabet '+best.hits+' / 10 ile '+methodName(best.method)+'.'+(prize?' '+prize+' kolon ikramiye alan sonuca ulaştı.':' İkramiye alan sonuca ulaşan kolon olmadı.'),'Kayıtlı kolonlar:'); }
   else { const rt=p.retrospective, rec=rt&&(rt.recent||[]).find(r=>r.day===last.day);
     if(rec){ const ent=Object.entries(rec.columns); const best=ent.reduce((a,e)=>e[1].hits>a[1].hits?e:a,ent[0]); const mean=ent.reduce((a,e)=>a+e[1].hits,0)/ent.length;
-      add('Bu çekiliş için kayda geçmiş kolon yoktu. Yöntemler yalnızca önceki çekilişleri görerek denendiğinde ortalama '+num(mean,2)+' sayı tutturdu; en iyisi '+best[1].hits+' / 10 ile '+methodName(best[0])+'.','Deneme:'); } }
+      add('Bu çekiliş için kayda geçmiş kolon yoktu. Yöntemler yalnızca önceki çekilişleri görerek denendiğinde ortalama '+num(mean,2)+' sayı tutturdu; en yüksek tekil isabet '+best[1].hits+' / 10 ile '+methodName(best[0])+'.','Deneme:'); } }
   const recent=rows.slice(-30), cnt={}; for(let x=lo;x<=hi;x++)cnt[x]=0; recent.forEach(r=>r.numbers.forEach(n=>{ if(n in cnt)cnt[n]++; }));
   const byCnt=Object.entries(cnt).map(([n,c])=>[Number(n),c]).sort((a,b)=>b[1]-a[1]||a[0]-b[0]);
   add('En sık çıkanlar: '+byCnt.slice(0,5).map(([n,c])=>n+' ('+c+')').join(', ')+'. En az çıkanlar: '+byCnt.slice(-5).reverse().map(([n,c])=>n+' ('+c+')').join(', ')+'.','Son '+recent.length+' çekilişte '+lo+'–'+hi+':');
@@ -395,7 +395,7 @@ $('colform').addEventListener('submit',ev=>{ ev.preventDefault(); if(!state)retu
   const mean=rows.length?dist.reduce((a,c,i)=>a+c*i,0)/rows.length:null, prize=PRIZE_TIERS.reduce((a,k)=>a+dist[k],0);
   rowsOf($('colrows'),dist.map((c,i)=>[{v:i,c:'num'},{v:nf.format(c),c:'num'},{v:rows.length?pct(c/rows.length):'—',c:'num'},{v:pct((state.prob||[])[i]),c:'num'}]).reverse());
   $('colwrap').hidden=false;
-  setMsg('colstatus',nf.format(rows.length)+' çekilişte ortalama '+num(mean,2)+' isabet (beklenen 2,75); '+nf.format(prize)+' kez ikramiye kademesi'+(best?'; en iyi sonuç '+best.k+' / 10 ('+shortDate(best.day)+')':'')+'. Geçmiş sonuçlar gelecek hakkında bilgi vermez.','ok'); });
+  setMsg('colstatus',nf.format(rows.length)+' çekilişte ortalama '+num(mean,2)+' isabet (beklenen 2,75); '+nf.format(prize)+' kez ikramiye kademesi'+(best?'; en yüksek tekil isabet '+best.k+' / 10 ('+shortDate(best.day)+')':'')+'. Geçmiş sonuçlar gelecek hakkında bilgi vermez.','ok'); });
 
 /* ---------- back to top ---------- */
 { const top=$('totop'); let ticking=false; const upd=()=>{ top.hidden=window.scrollY<900; ticking=false; };
