@@ -271,6 +271,277 @@
    "data_sha256": "1ee4e427a8520ac21c68f195778ff628f6ae69ea89b736703276cf167c798d59",
    "chosen": "tekrar",
    "id": "5e6259285c0f3ec52445846de9beefe521fe3fcbdf1e459957a3462728773db9"
+  },
+  {
+   "prev": "5e6259285c0f3ec52445846de9beefe521fe3fcbdf1e459957a3462728773db9",
+   "created_at": "2026-12-22T04:49:16+03:00",
+   "target_day": "2026-12-25",
+   "method": "sicak",
+   "method_version": "tahmin-v1",
+   "pool": [
+    5,
+    41
+   ],
+   "numbers": [
+    16,
+    18,
+    20,
+    21,
+    28,
+    31,
+    37,
+    38,
+    39,
+    40
+   ],
+   "train_n": 1194,
+   "train_last_day": "2026-12-21",
+   "data_sha256": "867958f5409ebb7e1c89a6c4563971c6cccccf8b853fd6e57c37a3ef28d7618a",
+   "id": "1fb6f267ef45c33bba7e45dedfa72c7a2ac5ec2a29f59b15b1e1b55418eadbc8"
+  },
+  {
+   "prev": "1fb6f267ef45c33bba7e45dedfa72c7a2ac5ec2a29f59b15b1e1b55418eadbc8",
+   "created_at": "2026-12-22T04:49:16+03:00",
+   "target_day": "2026-12-25",
+   "method": "egilim",
+   "method_version": "tahmin-v1",
+   "pool": [
+    5,
+    41
+   ],
+   "numbers": [
+    9,
+    10,
+    16,
+    17,
+    18,
+    20,
+    25,
+    28,
+    39,
+    40
+   ],
+   "train_n": 1194,
+   "train_last_day": "2026-12-21",
+   "data_sha256": "867958f5409ebb7e1c89a6c4563971c6cccccf8b853fd6e57c37a3ef28d7618a",
+   "id": "54571c98cd63981a2b45a7f975f5569e2cd9946a437237f5485dc0332779a980"
+  },
+  {
+   "prev": "54571c98cd63981a2b45a7f975f5569e2cd9946a437237f5485dc0332779a980",
+   "created_at": "2026-12-22T04:49:16+03:00",
+   "target_day": "2026-12-25",
+   "method": "gecikme",
+   "method_version": "tahmin-v1",
+   "pool": [
+    5,
+    41
+   ],
+   "numbers": [
+    5,
+    8,
+    19,
+    21,
+    23,
+    28,
+    30,
+    31,
+    36,
+    38
+   ],
+   "train_n": 1194,
+   "train_last_day": "2026-12-21",
+   "data_sha256": "867958f5409ebb7e1c89a6c4563971c6cccccf8b853fd6e57c37a3ef28d7618a",
+   "id": "e255bf130cef73e8fd279cebafa930431e5f9242d62ba4af59e58ce3db76f90f"
+  },
+  {
+   "prev": "e255bf130cef73e8fd279cebafa930431e5f9242d62ba4af59e58ce3db76f90f",
+   "created_at": "2026-12-22T04:49:16+03:00",
+   "target_day": "2026-12-25",
+   "method": "dengeli",
+   "method_version": "tahmin-v1",
+   "pool": [
+    5,
+    41
+   ],
+   "numbers": [
+    5,
+    7,
+    12,
+    16,
+    19,
+    21,
+    27,
+    28,
+    34,
+    35
+   ],
+   "train_n": 1194,
+   "train_last_day": "2026-12-21",
+   "data_sha256": "867958f5409ebb7e1c89a6c4563971c6cccccf8b853fd6e57c37a3ef28d7618a",
+   "id": "8a88b0e8c8fc980bcc242452e1658d1fd0df6066e0020fd06a24c39697f27e86"
+  },
+  {
+   "prev": "8a88b0e8c8fc980bcc242452e1658d1fd0df6066e0020fd06a24c39697f27e86",
+   "created_at": "2026-12-22T04:49:16+03:00",
+   "target_day": "2026-12-25",
+   "method": "rastgele",
+   "method_version": "tahmin-v1",
+   "pool": [
+    5,
+    41
+   ],
+   "numbers": [
+    7,
+    11,
+    12,
+    13,
+    18,
+    21,
+    23,
+    29,
+    33,
+    34
+   ],
+   "train_n": 1194,
+   "train_last_day": "2026-12-21",
+   "data_sha256": "867958f5409ebb7e1c89a6c4563971c6cccccf8b853fd6e57c37a3ef28d7618a",
+   "id": "be24939f883a176d9307434c9edaae3ad11b72d643397d668e0fdc416a916326"
+  },
+  {
+   "prev": "be24939f883a176d9307434c9edaae3ad11b72d643397d668e0fdc416a916326",
+   "created_at": "2026-12-22T04:49:16+03:00",
+   "target_day": "2026-12-25",
+   "method": "soguk",
+   "method_version": "tahmin-v2",
+   "pool": [
+    5,
+    41
+   ],
+   "numbers": [
+    7,
+    11,
+    15,
+    19,
+    23,
+    26,
+    30,
+    33,
+    35,
+    36
+   ],
+   "train_n": 1194,
+   "train_last_day": "2026-12-21",
+   "data_sha256": "867958f5409ebb7e1c89a6c4563971c6cccccf8b853fd6e57c37a3ef28d7618a",
+   "id": "7ac977c0a2952c777f56e1d7a80e7e47ee447e97e9086ab616b73130c96178a5"
+  },
+  {
+   "prev": "7ac977c0a2952c777f56e1d7a80e7e47ee447e97e9086ab616b73130c96178a5",
+   "created_at": "2026-12-22T04:49:16+03:00",
+   "target_day": "2026-12-25",
+   "method": "uzun",
+   "method_version": "tahmin-v2",
+   "pool": [
+    5,
+    41
+   ],
+   "numbers": [
+    12,
+    16,
+    18,
+    21,
+    27,
+    28,
+    32,
+    34,
+    35,
+    38
+   ],
+   "train_n": 1194,
+   "train_last_day": "2026-12-21",
+   "data_sha256": "867958f5409ebb7e1c89a6c4563971c6cccccf8b853fd6e57c37a3ef28d7618a",
+   "id": "0875c122c75829ca6b93e3cd36828000a78c563460c4bded64449b8aa24bd159"
+  },
+  {
+   "prev": "0875c122c75829ca6b93e3cd36828000a78c563460c4bded64449b8aa24bd159",
+   "created_at": "2026-12-22T04:49:16+03:00",
+   "target_day": "2026-12-25",
+   "method": "tekrar",
+   "method_version": "tahmin-v2",
+   "pool": [
+    5,
+    41
+   ],
+   "numbers": [
+    7,
+    11,
+    12,
+    18,
+    22,
+    24,
+    25,
+    28,
+    37,
+    40
+   ],
+   "train_n": 1194,
+   "train_last_day": "2026-12-21",
+   "data_sha256": "867958f5409ebb7e1c89a6c4563971c6cccccf8b853fd6e57c37a3ef28d7618a",
+   "id": "e7c945bb9798acf0d83fe281061550a1e64f860a113de720e2f208b12acccb11"
+  },
+  {
+   "prev": "e7c945bb9798acf0d83fe281061550a1e64f860a113de720e2f208b12acccb11",
+   "created_at": "2026-12-22T04:49:16+03:00",
+   "target_day": "2026-12-25",
+   "method": "karma",
+   "method_version": "tahmin-v2",
+   "pool": [
+    5,
+    41
+   ],
+   "numbers": [
+    5,
+    8,
+    16,
+    18,
+    21,
+    23,
+    28,
+    31,
+    36,
+    40
+   ],
+   "train_n": 1194,
+   "train_last_day": "2026-12-21",
+   "data_sha256": "867958f5409ebb7e1c89a6c4563971c6cccccf8b853fd6e57c37a3ef28d7618a",
+   "id": "c7fb2d6aba89fdfb23f53789fa2b7563c271447308b4a9cfe1f74bead2aec1fd"
+  },
+  {
+   "prev": "c7fb2d6aba89fdfb23f53789fa2b7563c271447308b4a9cfe1f74bead2aec1fd",
+   "created_at": "2026-12-22T04:49:16+03:00",
+   "target_day": "2026-12-25",
+   "method": "uyarlamali",
+   "method_version": "tahmin-v2",
+   "pool": [
+    5,
+    41
+   ],
+   "numbers": [
+    7,
+    11,
+    12,
+    18,
+    22,
+    24,
+    25,
+    28,
+    37,
+    40
+   ],
+   "train_n": 1194,
+   "train_last_day": "2026-12-21",
+   "data_sha256": "867958f5409ebb7e1c89a6c4563971c6cccccf8b853fd6e57c37a3ef28d7618a",
+   "chosen": "tekrar",
+   "id": "3bbb8d3fc625d474feb25bf2e527c435fb31efe949220569c158235ce750916d"
   }
  ]
 }
